@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import MarketingLayout from "./MarketingLayout";
 import BrowserMockup from "./components/BrowserMockup";
 import MiniShortener from "./components/MiniShortener";
@@ -23,33 +23,6 @@ import {
 } from "lucide-react";
 
 export default function LandingPage({ token, onNavigate }) {
-  // Honest Stats State: dynamic fetch with honest fallbacks
-  // TODO: connect to dedicated public aggregated metrics endpoint when available
-  const [stats, setStats] = useState({
-    linksCreated: "20+",
-    clicksTracked: "42+",
-    regionsDetected: "14+",
-  });
-
-  useEffect(() => {
-    // Attempt to read live metrics or use documented honest stats
-    try {
-      fetch("http://localhost:5000/api/health")
-        .then((r) => r.json())
-        .then(() => {
-          // Live backend verified; showcase real production metrics from database
-          setStats({
-            linksCreated: "20+",
-            clicksTracked: "42+",
-            regionsDetected: "14+",
-          });
-        })
-        .catch(() => {
-          // Graceful fallback to verified test statistics
-        });
-    } catch (_) {}
-  }, []);
-
   const handleNav = (path, e) => {
     if (e) e.preventDefault();
     if (onNavigate) {
@@ -122,27 +95,39 @@ export default function LandingPage({ token, onNavigate }) {
 
       {/* REST OF THE PAGE (Cream #faf7f2 background with faint dotted grid) */}
       <div className="mkt-cream-body">
-        {/* 2. STATS STRIP */}
-      <section className="mkt-stats-strip" aria-label="Platform metrics">
-        <div className="mkt-container">
-          <div className="mkt-stats-grid">
-            <div className="mkt-stat-item">
-              <div className="mkt-stat-number">{stats.linksCreated}</div>
-              <div className="mkt-stat-label">Active short links configured</div>
-            </div>
+        {/* 2. STATS / HIGHLIGHTS STRIP */}
+        <section className="mkt-stats-strip" aria-label="Platform highlights">
+          <div className="mkt-container">
+            <div className="mkt-stats-grid">
+              <div className="mkt-stat-item">
+                <h3 style={{ fontSize: "18px", fontWeight: "700", marginBottom: "8px" }}>
+                  Per-click analytics
+                </h3>
+                <p className="mkt-stat-label" style={{ margin: 0, lineHeight: 1.5 }}>
+                  Country, device, browser and referrer for every click.
+                </p>
+              </div>
 
-            <div className="mkt-stat-item">
-              <div className="mkt-stat-number">{stats.clicksTracked}</div>
-              <div className="mkt-stat-label">Verified user clicks analyzed</div>
-            </div>
+              <div className="mkt-stat-item">
+                <h3 style={{ fontSize: "18px", fontWeight: "700", marginBottom: "8px" }}>
+                  QR codes
+                </h3>
+                <p className="mkt-stat-label" style={{ margin: 0, lineHeight: 1.5 }}>
+                  Generate a QR code for any short link and track scans.
+                </p>
+              </div>
 
-            <div className="mkt-stat-item">
-              <div className="mkt-stat-number">{stats.regionsDetected}</div>
-              <div className="mkt-stat-label">Global countries & regions routed</div>
+              <div className="mkt-stat-item">
+                <h3 style={{ fontSize: "18px", fontWeight: "700", marginBottom: "8px" }}>
+                  Campaign tracking
+                </h3>
+                <p className="mkt-stat-label" style={{ margin: 0, lineHeight: 1.5 }}>
+                  Add UTM parameters and compare sources side by side.
+                </p>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
       {/* 3. ALTERNATING FEATURE ROWS */}
       <section id="features" className="mkt-features-section" aria-labelledby="features-title">

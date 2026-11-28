@@ -4,7 +4,7 @@ import { ChevronDown } from "lucide-react";
 const FAQ_ITEMS = [
   {
     q: "Can I use custom domains for my short links?",
-    a: "Yes. With the Team tier, you can configure your own custom branded domain (such as link.yourcompany.com) with automated SSL certificate provisioning and zero-downtime routing."
+    a: "Custom domains are planned but not available yet. Short links currently use the default SmartLink domain."
   },
   {
     q: "How does UTM parameter tracking work?",
