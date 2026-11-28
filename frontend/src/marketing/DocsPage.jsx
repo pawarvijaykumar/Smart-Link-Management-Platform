@@ -154,12 +154,15 @@ export default function DocsPage({ token, onNavigate }) {
 
               <CodeBlock
                 code={`# Production Base URL
-https://api.smartlink.io
+https://your-domain.com
 
 # Local Development Base URL
 http://localhost:5000`}
                 language="bash"
               />
+              <p style={{ fontSize: "13px", color: "var(--mkt-muted)", marginTop: "10px", lineHeight: 1.5 }}>
+                Replace with your own deployed backend URL.
+              </p>
             </section>
 
             {/* 2. Authentication */}
@@ -180,23 +183,28 @@ http://localhost:5000`}
               </div>
 
               <CodeBlock
-                code={`// Request: Login to retrieve JWT Access Token
-curl -X POST https://api.smartlink.io/api/v1/users/login \\
+                code={`curl -X POST https://your-domain.com/api/v1/users/login \\
   -H "Content-Type: application/json" \\
   -d '{
-    "email": "vijay@123gmail.com",
+    "email": "user@example.com",
     "password": "your_secure_password"
-  }'
+  }'`}
+                language="bash"
+              />
 
-// Response (200 OK):
-{
+              <div style={{ fontSize: "13px", fontWeight: "600", color: "var(--mkt-muted)", margin: "16px 0 8px" }}>
+                Example response (200 OK):
+              </div>
+
+              <CodeBlock
+                code={`{
   "success": true,
   "message": "Login successful",
   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
   "user": {
-    "_id": "6b00bce9232c1c654e2e4b53",
-    "username": "vijaykumar",
-    "email": "vijay@123gmail.com"
+    "_id": "64f1a2b3c4d5e6f7a8b9c0d1",
+    "username": "sampleuser",
+    "email": "user@example.com"
   }
 }`}
               />
@@ -219,7 +227,7 @@ curl -X POST https://api.smartlink.io/api/v1/users/login \\
               </div>
 
               <CodeBlock
-                code={`curl -X POST https://api.smartlink.io/api/links \\
+                code={`curl -X POST https://your-domain.com/api/links \\
   -H "Authorization: Bearer <your_jwt_token>" \\
   -H "Content-Type: application/json" \\
   -d '{
@@ -230,18 +238,24 @@ curl -X POST https://api.smartlink.io/api/v1/users/login \\
     "utmCampaign": "spring_launch",
     "expiresAt": "2026-12-31T23:59:59.000Z",
     "maxClicks": 1000
-  }'
+  }'`}
+                language="bash"
+              />
 
-// Response (201 Created):
-{
+              <div style={{ fontSize: "13px", fontWeight: "600", color: "var(--mkt-muted)", margin: "16px 0 8px" }}>
+                Example response (201 Created):
+              </div>
+
+              <CodeBlock
+                code={`{
   "success": true,
   "message": "Link created successfully",
   "data": {
-    "_id": "6afebb0c87944e6d238fcd3a",
+    "_id": "64f1a2b3c4d5e6f7a8b9c0d4",
     "shortCode": "launch26",
     "originalUrl": "https://example.com/product-launch",
     "clicks": 0,
-    "user": "6b00bce9232c1c654e2e4b53",
+    "user": "64f1a2b3c4d5e6f7a8b9c0d1",
     "createdAt": "2026-11-21T10:00:00.000Z"
   }
 }`}
@@ -265,33 +279,39 @@ curl -X POST https://api.smartlink.io/api/v1/users/login \\
               </div>
 
               <CodeBlock
-                code={`curl -X GET "https://api.smartlink.io/api/links/my-links?page=1&limit=50" \\
-  -H "Authorization: Bearer <your_jwt_token>"
+                code={`curl -X GET "https://your-domain.com/api/links/my-links?page=1&limit=50" \\
+  -H "Authorization: Bearer <your_jwt_token>"`}
+                language="bash"
+              />
 
-// Response (200 OK):
-{
+              <div style={{ fontSize: "13px", fontWeight: "600", color: "var(--mkt-muted)", margin: "16px 0 8px" }}>
+                Example response (200 OK):
+              </div>
+
+              <CodeBlock
+                code={`{
   "success": true,
   "totalLinks": 3,
   "totalClicks": 28,
   "data": [
     {
-      "_id": "6afebb0c87944e6d238fcd38",
-      "shortCode": "gh_smart",
-      "originalUrl": "https://github.com/developer/smartlink",
+      "_id": "64f1a2b3c4d5e6f7a8b9c0d2",
+      "shortCode": "sample1",
+      "originalUrl": "https://example.com/docs",
       "clicks": 14,
       "createdAt": "2026-11-12T09:02:04.024Z"
     },
     {
-      "_id": "6afebb0c87944e6d238fcd39",
-      "shortCode": "tw_launch",
-      "originalUrl": "https://twitter.com/product_launch",
+      "_id": "64f1a2b3c4d5e6f7a8b9c0d3",
+      "shortCode": "sample2",
+      "originalUrl": "https://example.com/product-launch",
       "clicks": 8,
       "createdAt": "2026-11-14T09:02:04.085Z"
     },
     {
-      "_id": "6afebb0c87944e6d238fcd3a",
-      "shortCode": "doc_guide",
-      "originalUrl": "https://docs.smartlink.io/guide",
+      "_id": "64f1a2b3c4d5e6f7a8b9c0d4",
+      "shortCode": "sample3",
+      "originalUrl": "https://example.com/guide",
       "clicks": 6,
       "createdAt": "2026-11-17T09:02:04.087Z"
     }
@@ -317,11 +337,17 @@ curl -X POST https://api.smartlink.io/api/v1/users/login \\
               </div>
 
               <CodeBlock
-                code={`curl -X GET https://api.smartlink.io/api/links/user/analytics/all-links \\
-  -H "Authorization: Bearer <your_jwt_token>"
+                code={`curl -X GET https://your-domain.com/api/links/user/analytics/all-links \\
+  -H "Authorization: Bearer <your_jwt_token>"`}
+                language="bash"
+              />
 
-// Response (200 OK):
-{
+              <div style={{ fontSize: "13px", fontWeight: "600", color: "var(--mkt-muted)", margin: "16px 0 8px" }}>
+                Example response (200 OK):
+              </div>
+
+              <CodeBlock
+                code={`{
   "success": true,
   "isAllLinks": true,
   "totalLinks": 3,
@@ -358,11 +384,17 @@ curl -X POST https://api.smartlink.io/api/v1/users/login \\
               </div>
 
               <CodeBlock
-                code={`curl -X GET "https://api.smartlink.io/api/links/user/analytics/campaigns?range=all" \\
-  -H "Authorization: Bearer <your_jwt_token>"
+                code={`curl -X GET "https://your-domain.com/api/links/user/analytics/campaigns?range=all" \\
+  -H "Authorization: Bearer <your_jwt_token>"`}
+                language="bash"
+              />
 
-// Response (200 OK):
-{
+              <div style={{ fontSize: "13px", fontWeight: "600", color: "var(--mkt-muted)", margin: "16px 0 8px" }}>
+                Example response (200 OK):
+              </div>
+
+              <CodeBlock
+                code={`{
   "success": true,
   "data": {
     "summary": {
@@ -415,15 +447,8 @@ curl -X POST https://api.smartlink.io/api/v1/users/login \\
                 Rate Limits
               </h2>
               <p style={{ fontSize: "15px", color: "var(--mkt-muted)", lineHeight: 1.6, marginBottom: "16px" }}>
-                Every response contains standard rate-limiting headers indicating quota consumption:
+                Rate limiting details will be documented when it is enabled.
               </p>
-
-              <CodeBlock
-                code={`X-RateLimit-Limit: 1000
-X-RateLimit-Remaining: 994
-X-RateLimit-Reset: 1795079796`}
-                language="http"
-              />
             </section>
           </article>
         </div>
