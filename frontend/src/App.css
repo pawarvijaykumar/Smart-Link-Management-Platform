@@ -2002,6 +2002,35 @@ button {
   outline: none;
 }
 
+.table-select-toggle-btn {
+  height: 36px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 0 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.table-select-toggle-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.table-select-toggle-btn.active {
+  background: var(--surface-2);
+  border-color: var(--primary);
+  color: var(--primary);
+  font-weight: 600;
+}
+
 .table-responsive-box {
   width: 100%;
   overflow-x: auto;
@@ -2061,6 +2090,7 @@ button {
 }
 
 .original-url-cell {
+  position: relative;
   max-width: 180px;
   min-width: 120px;
 }
@@ -6750,6 +6780,72 @@ button {
 
 .custom-links-table tbody tr.table-clickable-row:hover {
   background: var(--surface-2) !important;
+}
+
+/* Table Selection & Hover Checkbox */
+.th-checkbox-col,
+.td-checkbox-col {
+  width: 44px;
+  min-width: 44px;
+  max-width: 44px;
+  text-align: center;
+  padding: 0 4px !important;
+}
+
+.table-checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  cursor: pointer;
+  user-select: none;
+  margin: 0;
+  padding: 0;
+}
+
+.table-row-checkbox {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  accent-color: var(--primary);
+  margin: 0;
+  vertical-align: middle;
+}
+
+.table-row-checkbox:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.row-hover-checkbox-wrap {
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .custom-links-table tbody tr.table-clickable-row:hover .row-hover-checkbox-wrap {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.custom-links-table tbody tr.table-clickable-row:focus-within .row-hover-checkbox-wrap {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .drilldown-arrow-hint {

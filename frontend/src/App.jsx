@@ -773,8 +773,35 @@ function RecentLinksTable({
 }) {
   const tableBoxRef = useRef(null);
   const [selectedIds, setSelectedIds] = useState(new Set());
+  const [isSelectionMode, setIsSelectionMode] = useState(false);
   const [showBulkTagInput, setShowBulkTagInput] = useState(false);
   const [bulkTagText, setBulkTagText] = useState("");
+
+  const inSelectionMode = isSelectionMode || selectedIds.size > 0;
+
+  const longPressTimerRef = useRef(null);
+  const touchStartPosRef = useRef({ x: 0, y: 0 });
+  const isLongPressRef = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      if (longPressTimerRef.current) {
+        clearTimeout(longPressTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape" && inSelectionMode) {
+        setSelectedIds(new Set());
+        setIsSelectionMode(false);
+        setShowBulkTagInput(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [inSelectionMode]);
 
   const filteredLinks = useMemo(() => {
     let list = [...links];
@@ -815,19 +842,75 @@ function RecentLinksTable({
   const toggleSelectAll = () => {
     if (isAllSelected) {
       setSelectedIds(new Set());
+      setIsSelectionMode(false);
     } else {
       setSelectedIds(new Set(filteredLinks.map((l) => l._id)));
     }
   };
 
   const toggleSelectOne = (id, e) => {
-    e.stopPropagation();
+    e?.stopPropagation?.();
     setSelectedIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
+      if (next.size === 0) {
+        setIsSelectionMode(false);
+      }
       return next;
     });
+  };
+
+  const handleToggleSelectionMode = () => {
+    if (inSelectionMode) {
+      setSelectedIds(new Set());
+      setIsSelectionMode(false);
+      setShowBulkTagInput(false);
+    } else {
+      setIsSelectionMode(true);
+    }
+  };
+
+  const handleRowTouchStart = (linkId, e) => {
+    if (inSelectionMode) return;
+    const touch = e.touches?.[0];
+    if (!touch) return;
+    touchStartPosRef.current = { x: touch.clientX, y: touch.clientY };
+    isLongPressRef.current = false;
+
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+    }
+
+    longPressTimerRef.current = setTimeout(() => {
+      isLongPressRef.current = true;
+      setIsSelectionMode(true);
+      setSelectedIds((prev) => new Set(prev).add(linkId));
+      if (typeof navigator !== "undefined" && navigator.vibrate) {
+        try {
+          navigator.vibrate(40);
+        } catch {}
+      }
+    }, 500);
+  };
+
+  const handleRowTouchMove = (e) => {
+    if (!longPressTimerRef.current) return;
+    const touch = e.touches?.[0];
+    if (!touch) return;
+    const dx = Math.abs(touch.clientX - touchStartPosRef.current.x);
+    const dy = Math.abs(touch.clientY - touchStartPosRef.current.y);
+    if (dx > 10 || dy > 10) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
+
+  const handleRowTouchEnd = () => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
   };
 
   const handleApplyBulkTag = () => {
@@ -836,6 +919,7 @@ function RecentLinksTable({
     setBulkTagText("");
     setShowBulkTagInput(false);
     setSelectedIds(new Set());
+    setIsSelectionMode(false);
   };
 
   const handleBulkActionClick = (action) => {
@@ -843,10 +927,12 @@ function RecentLinksTable({
       if (window.confirm(`Are you sure you want to delete ${selectedIds.size} selected link(s)?`)) {
         onBulkAction?.("delete", Array.from(selectedIds));
         setSelectedIds(new Set());
+        setIsSelectionMode(false);
       }
     } else {
       onBulkAction?.(action, Array.from(selectedIds));
       setSelectedIds(new Set());
+      setIsSelectionMode(false);
     }
   };
 
@@ -859,6 +945,15 @@ function RecentLinksTable({
         </div>
 
         <div className="table-actions-group">
+          <button
+            type="button"
+            className={`table-select-toggle-btn ${inSelectionMode ? "active" : ""}`}
+            onClick={handleToggleSelectionMode}
+            aria-label={inSelectionMode ? "Cancel link selection" : "Select links"}
+          >
+            {inSelectionMode ? "Cancel" : "Select"}
+          </button>
+
           <select
             className="sort-select"
             value={sortOrder}
@@ -916,7 +1011,11 @@ function RecentLinksTable({
             <Button
               size="xs"
               variant="ghost"
-              onClick={() => setSelectedIds(new Set())}
+              onClick={() => {
+                setSelectedIds(new Set());
+                setIsSelectionMode(false);
+                setShowBulkTagInput(false);
+              }}
             >
               Clear
             </Button>
@@ -951,17 +1050,22 @@ function RecentLinksTable({
         <table className="custom-links-table">
           <thead>
             <tr>
-              <th style={{ width: "36px", textAlign: "center" }}>
-                <input
-                  type="checkbox"
-                  checked={isAllSelected}
-                  ref={(el) => {
-                    if (el) el.indeterminate = isSomeSelected;
-                  }}
-                  onChange={toggleSelectAll}
-                  aria-label="Select all links"
-                />
-              </th>
+              {inSelectionMode && (
+                <th className="th-checkbox-col" style={{ width: "44px", textAlign: "center" }}>
+                  <label className="table-checkbox-label" title="Select all links">
+                    <input
+                      type="checkbox"
+                      className="table-row-checkbox"
+                      checked={isAllSelected}
+                      ref={(el) => {
+                        if (el) el.indeterminate = isSomeSelected;
+                      }}
+                      onChange={toggleSelectAll}
+                      aria-label="Select all links"
+                    />
+                  </label>
+                </th>
+              )}
               <th>Link Title & Destination</th>
               <th>Short URL</th>
               <th>Clicks</th>
@@ -974,9 +1078,11 @@ function RecentLinksTable({
             {loading ? (
               Array.from({ length: 4 }).map((_, rIdx) => (
                 <tr key={`skel-row-${rIdx}`}>
-                  <td style={{ textAlign: "center" }}>
-                    <Skeleton width="16px" height="16px" borderRadius="4px" />
-                  </td>
+                  {inSelectionMode && (
+                    <td className="td-checkbox-col" style={{ textAlign: "center", width: "44px" }}>
+                      <Skeleton width="16px" height="16px" borderRadius="4px" />
+                    </td>
+                  )}
                   <td>
                     <Skeleton width="70%" height="16px" />
                     <div style={{ height: "6px" }} />
@@ -1015,6 +1121,7 @@ function RecentLinksTable({
                 const expiryInfo = getExpiryDisplayInfo(link.expiresAt);
                 const isToggling = togglingLinkId === link._id;
                 const isSelected = selectedIds.has(link._id);
+                const linkTitle = link.utmCampaign || link.shortCode || "link";
 
                 const domainName = (() => {
                   try {
@@ -1027,19 +1134,59 @@ function RecentLinksTable({
                 return (
                   <tr
                     key={link._id}
-                    onClick={() => onRowClick?.(link)}
+                    onClick={(e) => {
+                      if (isLongPressRef.current) {
+                        isLongPressRef.current = false;
+                        e.preventDefault();
+                        e.stopPropagation();
+                        return;
+                      }
+                      onRowClick?.(link);
+                    }}
+                    onTouchStart={(e) => handleRowTouchStart(link._id, e)}
+                    onTouchMove={handleRowTouchMove}
+                    onTouchEnd={handleRowTouchEnd}
+                    onTouchCancel={handleRowTouchEnd}
                     className={`table-clickable-row ${isSelected ? "row-selected" : ""}`}
                     title="Click to view link details and insights"
                   >
-                    <td style={{ textAlign: "center" }} onClick={(e) => e.stopPropagation()}>
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={(e) => toggleSelectOne(link._id, e)}
-                        aria-label={`Select link ${link.shortCode}`}
-                      />
-                    </td>
+                    {inSelectionMode && (
+                      <td
+                        className="td-checkbox-col"
+                        style={{ width: "44px", textAlign: "center" }}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <label className="table-checkbox-label" title={`Select link ${linkTitle}`}>
+                          <input
+                            type="checkbox"
+                            className="table-row-checkbox"
+                            checked={isSelected}
+                            onChange={(e) => toggleSelectOne(link._id, e)}
+                            aria-label={`Select link ${linkTitle}`}
+                          />
+                        </label>
+                      </td>
+                    )}
                     <td className="original-url-cell">
+                      {!inSelectionMode && (
+                        <div
+                          className="row-hover-checkbox-wrap"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <label className="table-checkbox-label" title={`Select link ${linkTitle}`}>
+                            <input
+                              type="checkbox"
+                              className="table-row-checkbox"
+                              checked={isSelected}
+                              onChange={(e) => {
+                                toggleSelectOne(link._id, e);
+                                setIsSelectionMode(true);
+                              }}
+                              aria-label={`Select link ${linkTitle}`}
+                            />
+                          </label>
+                        </div>
+                      )}
                       <div className="link-title-cell-wrap">
                         <div className="link-title-row">
                           {link.utmCampaign ? (
@@ -1234,7 +1381,7 @@ function RecentLinksTable({
               })
             ) : (
               <tr>
-                <td colSpan="7" style={{ padding: "40px 16px", textAlign: "center" }}>
+                <td colSpan={inSelectionMode ? 7 : 6} style={{ padding: "40px 16px", textAlign: "center" }}>
                   {links.length === 0 ? (
                     <EmptyState
                       icon={Link2}

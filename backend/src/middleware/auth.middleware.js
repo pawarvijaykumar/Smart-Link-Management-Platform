@@ -28,6 +28,9 @@ const verifyJWT = async (req, res, next) => {
     );
 
     req.user = decodedToken;
+    if (decodedToken && decodedToken.userId && !decodedToken._id) {
+      req.user._id = decodedToken.userId;
+    }
 
     next();
 

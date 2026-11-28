@@ -46,7 +46,8 @@ export async function downloadCsvReport(req, res, next) {
     const shortCode = req.query.shortCode ? req.query.shortCode.toString().trim() : undefined;
 
     // Aggregate user-scoped data
-    const reportData = await aggregateReportData(req.user._id, rawType, range, { linkId, shortCode });
+    const userId = req.user?.userId || req.user?._id;
+    const reportData = await aggregateReportData(userId, rawType, range, { linkId, shortCode });
 
     // Generate CSV string with UTF-8 BOM
     const csvContent = generateCsvReport(rawType, reportData);
@@ -88,7 +89,8 @@ export async function downloadPdfReport(req, res, next) {
     const shortCode = req.query.shortCode ? req.query.shortCode.toString().trim() : undefined;
 
     // Aggregate user-scoped data
-    const reportData = await aggregateReportData(req.user._id, rawType, range, { linkId, shortCode });
+    const userId = req.user?.userId || req.user?._id;
+    const reportData = await aggregateReportData(userId, rawType, range, { linkId, shortCode });
 
     // Generate PDF Buffer
     const pdfBuffer = await generatePdfReport(rawType, reportData);

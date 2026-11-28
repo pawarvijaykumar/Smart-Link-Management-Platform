@@ -92,17 +92,34 @@ export async function aggregateReportData(userId, type, range = "all", options =
   };
   const rangeLabel = rangeLabels[selectedRange] || "All Time";
 
-  // Base date filter
+  // Base date filter & boundaries in IST
+  const toDateIST = formatShortISTDate(generatedAt);
+  let fromDateIST = "Inception";
   let dateFilter = {};
   if (selectedRange === "7d") {
-    dateFilter = { clickedAt: { $gte: getISTCalendarStart(7) } };
+    const start7d = getISTCalendarStart(7);
+    dateFilter = { clickedAt: { $gte: start7d } };
+    fromDateIST = formatShortISTDate(start7d);
   } else if (selectedRange === "30d") {
-    dateFilter = { clickedAt: { $gte: getISTCalendarStart(30) } };
+    const start30d = getISTCalendarStart(30);
+    dateFilter = { clickedAt: { $gte: start30d } };
+    fromDateIST = formatShortISTDate(start30d);
   }
 
   // Fetch all user links
   const userLinks = await Link.find({ user: userOid }).sort({ createdAt: -1 }).lean();
   const userLinkIds = userLinks.map((l) => l._id);
+
+  if (selectedRange === "all") {
+    if (userLinks.length > 0) {
+      const earliestLink = userLinks[userLinks.length - 1];
+      fromDateIST = formatShortISTDate(earliestLink.createdAt);
+    } else {
+      fromDateIST = toDateIST;
+    }
+  }
+
+  const dateRangeLabel = `${fromDateIST} to ${toDateIST}`;
 
   // Common metadata envelope
   const reportMeta = {
@@ -110,6 +127,9 @@ export async function aggregateReportData(userId, type, range = "all", options =
     reportType: type,
     range: selectedRange,
     rangeLabel,
+    fromDateIST,
+    toDateIST,
+    dateRangeLabel,
     generatedAt,
     generatedAtIST,
     totalUserLinks: userLinks.length,
@@ -123,14 +143,26 @@ export async function aggregateReportData(userId, type, range = "all", options =
         summary: {
           totalLinks: 0,
           totalClicks: 0,
+          avgClicksPerLink: "0.0",
+          activeLinks: 0,
           qrClicks: 0,
           directClicks: 0,
           qrPercent: 0,
           uniqueCountries: 0,
+          activeLinksCount: 0,
+          pausedLinksCount: 0,
         },
         links: [],
         topCountries: [],
         deviceBreakdown: [],
+        dailyTrends: [],
+        trafficSources: [],
+        campaigns: [],
+        browsers: [],
+        operatingSystems: [],
+        cities: [],
+        activeVsPaused: [],
+        keyInsights: "No link traffic was recorded during this evaluation period. Create and share short links across acquisition channels to begin tracking performance and visitor insights.",
         isEmpty: true,
       },
       links: {
@@ -243,7 +275,18 @@ export async function aggregateReportData(userId, type, range = "all", options =
     case "overall": {
       const matchQuery = { link: { $in: userLinkIds }, ...dateFilter };
 
-      const [clickStats, geoStats, deviceStats, linkClicksAgg] = await Promise.all([
+      const [
+        clickStats,
+        geoStats,
+        cityStats,
+        deviceStats,
+        browserStats,
+        osStats,
+        sourceStats,
+        campaignStats,
+        dailyAgg,
+        linkClicksAgg,
+      ] = await Promise.all([
         Click.aggregate([
           { $match: matchQuery },
           {
@@ -263,8 +306,78 @@ export async function aggregateReportData(userId, type, range = "all", options =
         ]),
         Click.aggregate([
           { $match: matchQuery },
+          {
+            $group: {
+              _id: {
+                city: { $ifNull: ["$city", "Unknown"] },
+                country: { $ifNull: ["$country", "Unknown"] },
+              },
+              count: { $sum: 1 },
+            },
+          },
+          { $sort: { count: -1 } },
+          { $limit: 10 },
+        ]),
+        Click.aggregate([
+          { $match: matchQuery },
           { $group: { _id: { $ifNull: ["$deviceType", "unknown"] }, count: { $sum: 1 } } },
           { $sort: { count: -1 } },
+        ]),
+        Click.aggregate([
+          { $match: matchQuery },
+          { $group: { _id: { $ifNull: ["$browser", "Unknown"] }, count: { $sum: 1 } } },
+          { $sort: { count: -1 } },
+          { $limit: 10 },
+        ]),
+        Click.aggregate([
+          { $match: matchQuery },
+          { $group: { _id: { $ifNull: ["$operatingSystem", "Unknown"] }, count: { $sum: 1 } } },
+          { $sort: { count: -1 } },
+          { $limit: 10 },
+        ]),
+        Click.aggregate([
+          { $match: matchQuery },
+          {
+            $group: {
+              _id: { $ifNull: ["$utmSource", { $ifNull: ["$referrerDomain", "Direct"] }] },
+              count: { $sum: 1 },
+            },
+          },
+          { $sort: { count: -1 } },
+          { $limit: 10 },
+        ]),
+        Click.aggregate([
+          { $match: { ...matchQuery, utmCampaign: { $nin: [null, ""] } } },
+          {
+            $group: {
+              _id: {
+                campaign: "$utmCampaign",
+                source: { $ifNull: ["$utmSource", "None"] },
+                medium: { $ifNull: ["$utmMedium", "None"] },
+              },
+              count: { $sum: 1 },
+            },
+          },
+          { $sort: { count: -1 } },
+          { $limit: 10 },
+        ]),
+        Click.aggregate([
+          { $match: matchQuery },
+          {
+            $group: {
+              _id: {
+                $dateToString: {
+                  format: "%Y-%m-%d",
+                  date: "$clickedAt",
+                  timezone: "+05:30",
+                },
+              },
+              count: { $sum: 1 },
+              qrClicks: { $sum: { $cond: [{ $eq: ["$isQR", true] }, 1, 0] } },
+              directClicks: { $sum: { $cond: [{ $eq: ["$isQR", true] }, 0, 1] } },
+            },
+          },
+          { $sort: { _id: 1 } },
         ]),
         Click.aggregate([
           { $match: matchQuery },
@@ -305,11 +418,129 @@ export async function aggregateReportData(userId, type, range = "all", options =
       // Sort by totalClicks descending
       linksTable.sort((a, b) => b.totalClicks - a.totalClicks);
 
+      // Active vs Paused Links list
+      const activeLinksList = userLinks.filter((l) => !l.isPaused);
+      const pausedLinksList = userLinks.filter((l) => l.isPaused);
+      const activeVsPaused = userLinks.map((link) => {
+        const stats = linkClickMap.get(String(link._id)) || { clicks: 0 };
+        return {
+          shortCode: link.shortCode,
+          originalUrl: link.originalUrl,
+          status: link.isPaused ? "Paused" : "Active",
+          clicks: selectedRange === "all" ? Math.max(link.clicks || 0, stats.clicks) : stats.clicks,
+          createdAtIST: formatShortISTDate(link.createdAt),
+        };
+      });
+      activeVsPaused.sort((a, b) => (a.status === b.status ? b.clicks - a.clicks : a.status === "Active" ? -1 : 1));
+
+      // Continuous Daily Trends (IST)
+      const dailyMap = new Map();
+      dailyAgg.forEach((d) => {
+        dailyMap.set(d._id, d.count);
+      });
+
+      let dateKeys = [];
+      if (selectedRange === "7d") {
+        dateKeys = generateISTDateList(7);
+      } else if (selectedRange === "30d") {
+        dateKeys = generateISTDateList(30);
+      } else {
+        if (dailyAgg.length > 0) {
+          dateKeys = dailyAgg.map((d) => d._id);
+          if (dateKeys.length < 14) {
+            dateKeys = generateISTDateList(14);
+          }
+        } else {
+          dateKeys = generateISTDateList(7);
+        }
+      }
+
+      const dailyTrends = dateKeys.map((dateStr) => {
+        const [y, m, d] = dateStr.split("-").map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+        const dayLabel = dt.toLocaleDateString("en-IN", {
+          timeZone: "Asia/Kolkata",
+          day: "2-digit",
+          month: "short",
+        });
+        return {
+          date: dateStr,
+          label: dayLabel,
+          clicks: dailyMap.get(dateStr) || 0,
+        };
+      });
+
+      // Traffic Sources
+      const trafficSources = sourceStats.map((s) => ({
+        source: s._id || "Direct",
+        clicks: s.count,
+        percentage: totalClicks > 0 ? Math.round((s.count / totalClicks) * 100) : 0,
+      }));
+
+      // UTM Campaigns
+      const campaigns = campaignStats.map((c) => ({
+        campaign: c._id.campaign,
+        source: c._id.source,
+        medium: c._id.medium,
+        clicks: c.count,
+        percentage: totalClicks > 0 ? Math.round((c.count / totalClicks) * 100) : 0,
+      }));
+
+      // Browsers
+      const browsers = browserStats.map((b) => ({
+        browser: b._id || "Unknown",
+        clicks: b.count,
+        percentage: totalClicks > 0 ? Math.round((b.count / totalClicks) * 100) : 0,
+      }));
+
+      // Operating Systems
+      const operatingSystems = osStats.map((o) => ({
+        os: o._id || "Unknown",
+        clicks: o.count,
+        percentage: totalClicks > 0 ? Math.round((o.count / totalClicks) * 100) : 0,
+      }));
+
+      // Cities
+      const cities = cityStats.map((c) => ({
+        city: (!c._id.city || c._id.city.toLowerCase() === "unknown") ? "Unresolved location" : c._id.city,
+        country: (!c._id.country || c._id.country.toLowerCase() === "unknown") ? "Unresolved location" : c._id.country,
+        clicks: c.count,
+        percentage: totalClicks > 0 ? Math.round((c.count / totalClicks) * 100) : 0,
+      }));
+
+      // Synthesized Key Insights
+      let keyInsights = "";
+      if (totalClicks === 0) {
+        keyInsights = "No link traffic was recorded during this evaluation period. Create and share short links across acquisition channels to begin tracking performance and visitor insights.";
+      } else {
+        const topDev = deviceStats[0] ? `${String(deviceStats[0]._id).toUpperCase()} (${Math.round((deviceStats[0].count / totalClicks) * 100)}%)` : "Desktop";
+        const resolvedCountry = geoStats.find(
+          (g) => g._id && g._id.toLowerCase() !== "unknown" && g._id.toLowerCase() !== "unresolved location"
+        );
+        let geoPhrase = "";
+        if (resolvedCountry) {
+          const resolvedPct = Math.round((resolvedCountry.count / totalClicks) * 100);
+          geoPhrase = `${resolvedCountry._id} (${resolvedPct}%) serving as the primary resolved geographic market`;
+        } else {
+          geoPhrase = `unresolved local or proxy network locations representing recorded visits`;
+        }
+        const activeRoutingCount = userLinks.filter((l) => !l.isPaused && (linkClickMap.get(String(l._id))?.clicks || 0) > 0).length;
+
+        const sent1 = `During the ${rangeLabel.toLowerCase()} period, your fleet of ${userLinks.length} links recorded a total of ${totalClicks} clicks, with ${activeRoutingCount} links actively driving visitor volume.`;
+        const sent2 = `Visitor engagement was predominantly driven by ${topDev} devices, with ${geoPhrase}.`;
+        const sent3 = `Direct web traffic accounted for ${directClicks} visits (${totalClicks > 0 ? Math.round((directClicks / totalClicks) * 100) : 0}%), alongside ${qrClicks} QR code interactions (${qrPercent}% scan adoption).`;
+
+        keyInsights = `${sent1} ${sent2} ${sent3}`;
+      }
+
       return {
         meta: reportMeta,
         summary: {
           totalLinks: userLinks.length,
           totalClicks,
+          avgClicksPerLink: userLinks.length > 0 ? (totalClicks / userLinks.length).toFixed(1) : "0.0",
+          activeLinks: activeLinksList.length,
+          pausedLinks: pausedLinksList.length,
           qrClicks,
           directClicks,
           qrPercent,
@@ -317,7 +548,7 @@ export async function aggregateReportData(userId, type, range = "all", options =
         },
         links: linksTable,
         topCountries: geoStats.map((g) => ({
-          country: g._id,
+          country: (!g._id || g._id.toLowerCase() === "unknown") ? "Unresolved location" : g._id,
           clicks: g.count,
           percentage: totalClicks > 0 ? Math.round((g.count / totalClicks) * 100) : 0,
         })),
@@ -326,6 +557,14 @@ export async function aggregateReportData(userId, type, range = "all", options =
           clicks: d.count,
           percentage: totalClicks > 0 ? Math.round((d.count / totalClicks) * 100) : 0,
         })),
+        dailyTrends,
+        trafficSources,
+        campaigns,
+        browsers,
+        operatingSystems,
+        cities,
+        activeVsPaused,
+        keyInsights,
         isEmpty: totalClicks === 0 && userLinks.length === 0,
       };
     }

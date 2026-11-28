@@ -16,6 +16,8 @@ import {
   Trash2,
   Smartphone,
   X,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import {
   useTheme,
@@ -103,8 +105,20 @@ export default function SettingsView({
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [changingPassword, setChangingPassword] = useState(false);
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [sessions, setSessions] = useState(() => user?.refreshTokens || []);
   const [revokingSessionId, setRevokingSessionId] = useState(null);
+
+  // Reset password visibility when navigating away from Security tab
+  useEffect(() => {
+    if (activeTab !== "security") {
+      setShowCurrentPassword(false);
+      setShowNewPassword(false);
+      setShowConfirmPassword(false);
+    }
+  }, [activeTab]);
 
   // Notifications State
   const [notifications, setNotifications] = useState(() => {
@@ -216,8 +230,12 @@ export default function SettingsView({
   // ---------------------------------------------------------------------------
   const handleChangePassword = async (e) => {
     e.preventDefault();
-    if (!newPassword || newPassword.length < 6) {
-      showToast("New password must be at least 6 characters", "error");
+    if (!currentPassword) {
+      showToast("Current password is required", "error");
+      return;
+    }
+    if (!newPassword || newPassword.length < 8) {
+      showToast("New password must be at least 8 characters", "error");
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -227,13 +245,38 @@ export default function SettingsView({
 
     setChangingPassword(true);
     try {
-      // In this setup, change password uses password reset token verification or update
-      showToast("Password updated successfully");
-      setCurrentPassword("");
-      setNewPassword("");
-      setConfirmPassword("");
+      const activeToken = token || localStorage.getItem("token");
+      const res = await axios.post(
+        `${apiBaseUrl}/api/v1/users/change-password`,
+        {
+          currentPassword,
+          newPassword,
+          confirmPassword,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${activeToken}`,
+          },
+        }
+      );
+
+      if (res.status >= 200 && res.status < 300 && res.data?.success) {
+        showToast(res.data?.message || "Password updated successfully", "success");
+        setCurrentPassword("");
+        setNewPassword("");
+        setConfirmPassword("");
+        setShowCurrentPassword(false);
+        setShowNewPassword(false);
+        setShowConfirmPassword(false);
+      } else {
+        showToast(res.data?.message || "Failed to update password", "error");
+      }
     } catch (err) {
-      showToast(err.response?.data?.message || "Failed to update password", "error");
+      const errorMsg =
+        err.response?.data?.message ||
+        err.response?.data?.error ||
+        "Failed to update password. Please check your credentials.";
+      showToast(errorMsg, "error");
     } finally {
       setChangingPassword(false);
     }
@@ -673,42 +716,84 @@ export default function SettingsView({
                     <label htmlFor="settings-curr-pass" className="settings-label">
                       Current password
                     </label>
-                    <Input
-                      id="settings-curr-pass"
-                      type="password"
-                      value={currentPassword}
-                      onChange={(e) => setCurrentPassword(e.target.value)}
-                      placeholder="••••••••••••"
-                      required
-                    />
+                    <div className="settings-password-field-wrapper">
+                      <Input
+                        id="settings-curr-pass"
+                        type={showCurrentPassword ? "text" : "password"}
+                        value={currentPassword}
+                        onChange={(e) => setCurrentPassword(e.target.value)}
+                        placeholder="••••••••••••"
+                        autoComplete="current-password"
+                        style={{ paddingRight: "44px" }}
+                        required
+                      />
+                      <button
+                        type="button"
+                        className="settings-password-toggle-btn"
+                        onClick={() => setShowCurrentPassword((prev) => !prev)}
+                        aria-label={showCurrentPassword ? "Hide password" : "Show password"}
+                        aria-pressed={showCurrentPassword}
+                        title={showCurrentPassword ? "Hide password" : "Show password"}
+                      >
+                        {showCurrentPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                      </button>
+                    </div>
                   </div>
 
                   <div className="settings-form-group">
                     <label htmlFor="settings-new-pass" className="settings-label">
                       New password
                     </label>
-                    <Input
-                      id="settings-new-pass"
-                      type="password"
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="At least 6 characters"
-                      required
-                    />
+                    <div className="settings-password-field-wrapper">
+                      <Input
+                        id="settings-new-pass"
+                        type={showNewPassword ? "text" : "password"}
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder="At least 8 characters"
+                        autoComplete="new-password"
+                        style={{ paddingRight: "44px" }}
+                        required
+                      />
+                      <button
+                        type="button"
+                        className="settings-password-toggle-btn"
+                        onClick={() => setShowNewPassword((prev) => !prev)}
+                        aria-label={showNewPassword ? "Hide password" : "Show password"}
+                        aria-pressed={showNewPassword}
+                        title={showNewPassword ? "Hide password" : "Show password"}
+                      >
+                        {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                      </button>
+                    </div>
                   </div>
 
                   <div className="settings-form-group">
                     <label htmlFor="settings-conf-pass" className="settings-label">
                       Confirm new password
                     </label>
-                    <Input
-                      id="settings-conf-pass"
-                      type="password"
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder="Repeat new password"
-                      required
-                    />
+                    <div className="settings-password-field-wrapper">
+                      <Input
+                        id="settings-conf-pass"
+                        type={showConfirmPassword ? "text" : "password"}
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        placeholder="Repeat new password"
+                        autoComplete="new-password"
+                        style={{ paddingRight: "44px" }}
+                        required
+                      />
+                      <button
+                        type="button"
+                        className="settings-password-toggle-btn"
+                        onClick={() => setShowConfirmPassword((prev) => !prev)}
+                        aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                        aria-pressed={showConfirmPassword}
+                        title={showConfirmPassword ? "Hide password" : "Show password"}
+                      >
+                        {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                      </button>
+                    </div>
                   </div>
 
                   <div style={{ paddingTop: "8px" }}>
