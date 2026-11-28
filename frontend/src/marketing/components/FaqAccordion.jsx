@@ -8,11 +8,11 @@ const FAQ_ITEMS = [
   },
   {
     q: "How does UTM parameter tracking work?",
-    a: "SmartLink allows you to append and manage standard UTM parameters (source, medium, campaign, term, content). Our attribution engine automatically groups traffic by source and medium, providing clean ROI reporting across Google, Twitter, LinkedIn, and email campaigns."
+    a: "You can add standard UTM parameters (source, medium, campaign, term, content) manually when creating or editing a link. SmartLink provides a UTM source and campaign breakdown on your dashboard."
   },
   {
     q: "Is there a limit to how many clicks are tracked?",
-    a: "The Free plan provides tracking for up to 50 active links with 7-day history. Pro and Team plans include unlimited links and clicks with 1-year to multi-year analytics retention."
+    a: "SmartLink is free to use while in development. There are no paid tiers or click limits enforced on active links."
   },
   {
     q: "Can I change a destination URL after creating a link?",
@@ -20,11 +20,11 @@ const FAQ_ITEMS = [
   },
   {
     q: "How are QR codes generated and tracked?",
-    a: "Dynamic QR codes are generated instantly with high error correction. Scans pass through our low-latency global redirection engine to capture device types, operating systems, browser engines, and geographic locations."
+    a: "Dynamic QR codes are generated instantly for any short link and can be downloaded as PNG. Scans pass through SmartLink to capture device types, operating systems, browsers, and location."
   },
   {
-    q: "What analytics are included in the free tier?",
-    a: "The Free tier includes real-time click counts, device categorization (mobile vs desktop), browser identification, and a 7-day click trend chart."
+    q: "What analytics are included?",
+    a: "SmartLink is free to use while in development and includes real-time click counts, device categorization (mobile vs desktop), browser identification, country and city locations, UTM breakdowns, and daily trend charts."
   }
 ];
 

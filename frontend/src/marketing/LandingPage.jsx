@@ -12,7 +12,6 @@ import {
   Megaphone,
   Globe,
   Smartphone,
-  GitFork,
   ArrowRightLeft,
   FileText,
   ShieldCheck,
@@ -152,20 +151,20 @@ export default function LandingPage({ token, onNavigate }) {
               <h3>Granular click intelligence</h3>
               <p>
                 Understand who clicks your links in real time. Track device types, browser engines,
-                operating system versions, and exact geographic coordinates with sub-millisecond logging.
+                operating system versions, and country and city level location for every click.
               </p>
               <ul className="mkt-feature-list">
                 <li className="mkt-feature-list-item">
                   <CheckCircle2 size={16} className="mkt-check-icon" />
-                  <span>Real-time traffic anomaly detection and spike alerts</span>
+                  <span>Real-time click tracking across desktop and mobile devices</span>
                 </li>
                 <li className="mkt-feature-list-item">
                   <CheckCircle2 size={16} className="mkt-check-icon" />
-                  <span>Comprehensive desktop, tablet, and mobile device breakdowns</span>
+                  <span>Comprehensive browser and operating system breakdowns</span>
                 </li>
                 <li className="mkt-feature-list-item">
                   <CheckCircle2 size={16} className="mkt-check-icon" />
-                  <span>Hourly click heatmaps and day-of-week trends</span>
+                  <span>Daily click trend charts over 7-day, 30-day, and all-time ranges</span>
                 </li>
               </ul>
             </div>
@@ -214,7 +213,7 @@ export default function LandingPage({ token, onNavigate }) {
               <h3>Dynamic, trackable QR codes</h3>
               <p>
                 Bridge the physical and digital world. Generate clean, high-resolution QR codes that
-                route visitors through SmartLink to monitor offline marketing ROI and scan engagement.
+                route visitors through SmartLink to monitor offline scans and visitor engagement.
               </p>
               <ul className="mkt-feature-list">
                 <li className="mkt-feature-list-item">
@@ -223,11 +222,11 @@ export default function LandingPage({ token, onNavigate }) {
                 </li>
                 <li className="mkt-feature-list-item">
                   <CheckCircle2 size={16} className="mkt-check-icon" />
-                  <span>High-resolution SVG and PNG exports with error-correction</span>
+                  <span>Download QR codes as PNG with error correction</span>
                 </li>
                 <li className="mkt-feature-list-item">
                   <CheckCircle2 size={16} className="mkt-check-icon" />
-                  <span>Individual scan attribution isolated from web browser clicks</span>
+                  <span>Separate QR scan metrics from direct link clicks</span>
                 </li>
               </ul>
             </div>
@@ -252,7 +251,7 @@ export default function LandingPage({ token, onNavigate }) {
                 smartlink.io/s/doc_guide
               </div>
               <div style={{ fontSize: "12px", color: "var(--mkt-muted)" }}>
-                Dynamic Vector QR &bull; 6 Verified Scans
+                Dynamic QR Code &bull; 6 Scans
               </div>
             </div>
           </div>
@@ -263,23 +262,23 @@ export default function LandingPage({ token, onNavigate }) {
               <div className="mkt-card-icon">
                 <Megaphone size={20} />
               </div>
-              <h3>Multi-channel UTM attribution</h3>
+              <h3>UTM source and campaign breakdown</h3>
               <p>
-                Eliminate traffic blindspots. Attach standardized UTM parameters across Twitter, Google
-                Ads, newsletters, and LinkedIn. Compare campaign ROI with zero manual spreadsheet merging.
+                Add UTM parameters manually when creating or editing your short links. SmartLink tracks
+                clicks across your marketing channels so you can compare campaign performance directly on your dashboard.
               </p>
               <ul className="mkt-feature-list">
                 <li className="mkt-feature-list-item">
                   <CheckCircle2 size={16} className="mkt-check-icon" />
-                  <span>Automated UTM builder for source, medium, and campaign tags</span>
+                  <span>Add UTM source, medium, and campaign parameters manually</span>
                 </li>
                 <li className="mkt-feature-list-item">
                   <CheckCircle2 size={16} className="mkt-check-icon" />
-                  <span>Cross-campaign conversion and engagement comparison</span>
+                  <span>UTM source and campaign breakdown on your dashboard</span>
                 </li>
                 <li className="mkt-feature-list-item">
                   <CheckCircle2 size={16} className="mkt-check-icon" />
-                  <span>Custom channel groupings (CPC, Social, Organic, Newsletter)</span>
+                  <span>Side-by-side click comparison by source and campaign</span>
                 </li>
               </ul>
             </div>
@@ -354,17 +353,6 @@ export default function LandingPage({ token, onNavigate }) {
             {/* Card 3 */}
             <div className="mkt-grid-card">
               <div className="mkt-card-icon">
-                <GitFork size={18} />
-              </div>
-              <h4>A/B Link Testing</h4>
-              <p>
-                Split visitor traffic dynamically across variant destinations to optimize landing page conversion.
-              </p>
-            </div>
-
-            {/* Card 4 */}
-            <div className="mkt-grid-card">
-              <div className="mkt-card-icon">
                 <ArrowRightLeft size={18} />
               </div>
               <h4>Link Comparison</h4>
@@ -373,7 +361,7 @@ export default function LandingPage({ token, onNavigate }) {
               </p>
             </div>
 
-            {/* Card 5 */}
+            {/* Card 4 */}
             <div className="mkt-grid-card">
               <div className="mkt-card-icon">
                 <FileText size={18} />
@@ -384,7 +372,7 @@ export default function LandingPage({ token, onNavigate }) {
               </p>
             </div>
 
-            {/* Card 6 */}
+            {/* Card 5 */}
             <div className="mkt-grid-card">
               <div className="mkt-card-icon">
                 <ShieldCheck size={18} />
@@ -425,7 +413,7 @@ export default function LandingPage({ token, onNavigate }) {
               <div className="mkt-step-num">STEP 2</div>
               <h4>Share</h4>
               <p>
-                Distribute short URLs across ads, social posts, emails, or download print-ready vector QR codes.
+                Distribute short URLs across ads, social posts, emails, or download QR codes as PNG.
               </p>
             </div>
 
@@ -433,7 +421,7 @@ export default function LandingPage({ token, onNavigate }) {
               <div className="mkt-step-num">STEP 3</div>
               <h4>Analyse</h4>
               <p>
-                Monitor clicks, review country breakdowns, track anomalies, and export PDF reports directly from your dashboard.
+                Monitor clicks, review country breakdowns, evaluate campaigns, and export PDF reports directly from your dashboard.
               </p>
             </div>
           </div>
@@ -463,7 +451,7 @@ export default function LandingPage({ token, onNavigate }) {
           <div className="mkt-cta-box">
             <h2 id="cta-title">Start measuring short links today</h2>
             <p>
-              Join modern growth teams using SmartLink to eliminate attribution blindspots and optimize marketing spend.
+              Create short links and see exactly where your clicks come from. SmartLink is free to use while in development.
             </p>
             <div style={{ display: "flex", gap: "12px", justifyContent: "center", flexWrap: "wrap" }}>
               <button
@@ -479,7 +467,7 @@ export default function LandingPage({ token, onNavigate }) {
                 className="mkt-btn mkt-btn-secondary mkt-btn-lg"
                 onClick={(e) => handleNav("/pricing", e)}
               >
-                <span>Compare plans</span>
+                <span>View pricing</span>
               </button>
             </div>
           </div>
