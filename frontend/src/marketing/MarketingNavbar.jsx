@@ -215,13 +215,6 @@ export default function MarketingNavbar({ token, currentPath = "/", onNavigate }
           >
             Changelog
           </a>
-          <a
-            href="/status"
-            className="mkt-mobile-nav-link"
-            onClick={(e) => handleNavClick("/status", e)}
-          >
-            System Status
-          </a>
 
           <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: "10px" }}>
             {token ? (

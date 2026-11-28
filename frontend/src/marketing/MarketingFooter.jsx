@@ -15,8 +15,8 @@ export default function MarketingFooter({ onNavigate }) {
   return (
     <footer className="mkt-footer" role="contentinfo">
       <div className="mkt-container">
-        <div className="mkt-footer-grid">
-          {/* Brand & Status Column */}
+        <div className="mkt-footer-grid" style={{ gridTemplateColumns: "2fr 1fr 1fr" }}>
+          {/* Brand Column */}
           <div className="mkt-footer-brand">
             <a
               href="/"
@@ -32,15 +32,6 @@ export default function MarketingFooter({ onNavigate }) {
             <p>
               Short links, real-time campaign attribution, and click intelligence.
             </p>
-
-            <a
-              href="/status"
-              className="mkt-status-badge"
-              onClick={(e) => handleNav("/status", e)}
-            >
-              <span className="mkt-status-dot-pulse" aria-hidden="true"></span>
-              <span>All Systems Operational</span>
-            </a>
           </div>
 
           {/* Column 1: Product */}
@@ -58,18 +49,8 @@ export default function MarketingFooter({ onNavigate }) {
                 </a>
               </li>
               <li>
-                <a href="/docs" onClick={(e) => handleNav("/docs", e)}>
-                  Integrations
-                </a>
-              </li>
-              <li>
                 <a href="/changelog" onClick={(e) => handleNav("/changelog", e)}>
                   Changelog
-                </a>
-              </li>
-              <li>
-                <a href="/status" onClick={(e) => handleNav("/status", e)}>
-                  System Status
                 </a>
               </li>
             </ul>
@@ -81,74 +62,12 @@ export default function MarketingFooter({ onNavigate }) {
             <ul>
               <li>
                 <a href="/docs" onClick={(e) => handleNav("/docs", e)}>
-                  Documentation
+                  Docs
                 </a>
               </li>
               <li>
-                <a href="/docs" onClick={(e) => handleNav("/docs#analytics-api", e)}>
+                <a href="/docs" onClick={(e) => handleNav("/docs", e)}>
                   API Reference
-                </a>
-              </li>
-              <li>
-                <a href="/docs" onClick={(e) => handleNav("/docs#quickstart", e)}>
-                  Quick Start Guide
-                </a>
-              </li>
-              <li>
-                <a href="https://github.com/developer/smartlink" target="_blank" rel="noreferrer">
-                  GitHub
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          {/* Column 3: Company */}
-          <div className="mkt-footer-col">
-            <h5>Company</h5>
-            <ul>
-              <li>
-                <a href="/#features" onClick={(e) => handleNav("/#features", e)}>
-                  About
-                </a>
-              </li>
-              <li>
-                <a href="/changelog" onClick={(e) => handleNav("/changelog", e)}>
-                  Blog & Releases
-                </a>
-              </li>
-              <li>
-                <a href="/pricing" onClick={(e) => handleNav("/pricing", e)}>
-                  Careers
-                </a>
-              </li>
-              <li>
-                <a href="mailto:support@smartlink.io">Contact</a>
-              </li>
-            </ul>
-          </div>
-
-          {/* Column 4: Legal */}
-          <div className="mkt-footer-col">
-            <h5>Legal</h5>
-            <ul>
-              <li>
-                <a href="/docs" onClick={(e) => handleNav("/docs", e)}>
-                  Privacy Policy
-                </a>
-              </li>
-              <li>
-                <a href="/docs" onClick={(e) => handleNav("/docs", e)}>
-                  Terms of Service
-                </a>
-              </li>
-              <li>
-                <a href="/status" onClick={(e) => handleNav("/status", e)}>
-                  Security
-                </a>
-              </li>
-              <li>
-                <a href="/status" onClick={(e) => handleNav("/status", e)}>
-                  Cookie Preferences
                 </a>
               </li>
             </ul>
@@ -157,8 +76,8 @@ export default function MarketingFooter({ onNavigate }) {
 
         {/* Bottom Bar */}
         <div className="mkt-footer-bottom">
-          <span>&copy; {new Date().getFullYear()} SmartLink, Inc. All rights reserved.</span>
-          <span>Engineered for performance and measurement.</span>
+          <span>&copy; {new Date().getFullYear()} SmartLink</span>
+          <span>Short links with click analytics.</span>
         </div>
       </div>
     </footer>

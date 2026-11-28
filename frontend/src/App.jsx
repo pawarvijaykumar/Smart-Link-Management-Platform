@@ -100,7 +100,6 @@ import LandingPage from "./marketing/LandingPage";
 import PricingPage from "./marketing/PricingPage";
 import DocsPage from "./marketing/DocsPage";
 import ChangelogPage from "./marketing/ChangelogPage";
-import StatusPage from "./marketing/StatusPage";
 import SettingsView from "./components/SettingsView";
 import DashboardActivityView from "./components/DashboardActivityView";
 import SidebarBottom from "./components/SidebarBottom";
@@ -4752,9 +4751,6 @@ function App() {
   }
   if (currentPath === "/changelog") {
     return <ChangelogPage token={token} onNavigate={navigateTo} />;
-  }
-  if (currentPath === "/status") {
-    return <StatusPage token={token} onNavigate={navigateTo} />;
   }
 
   // Auth routes (/login or /register)
