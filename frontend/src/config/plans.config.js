@@ -27,14 +27,11 @@ export const PLAN_LIMITS = {
   },
 };
 
-export const CURRENT_PLAN = "pro";
-
 export const APP_INFO = {
   name: "SmartLink",
   version: "v2.4.0",
   status: "Operational",
   releaseDate: "November 21, 2026",
-  statusUrl: "/status",
   docsUrl: "/docs",
   privacyUrl: "/docs",
   termsUrl: "/docs",

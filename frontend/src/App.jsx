@@ -103,10 +103,8 @@ import ChangelogPage from "./marketing/ChangelogPage";
 import SettingsView from "./components/SettingsView";
 import DashboardActivityView from "./components/DashboardActivityView";
 import SidebarBottom from "./components/SidebarBottom";
-import AnnouncementBanner from "./components/AnnouncementBanner";
 import CommandPalette from "./components/CommandPalette";
 import { useTheme } from "./context/ThemeContext";
-import { PLAN_LIMITS, CURRENT_PLAN } from "./config/plans.config";
 import { analyticsCache } from "./utils/analyticsCache";
 import "./App.css";
 import "./AuroraTheme.css";
@@ -4812,7 +4810,6 @@ function App() {
           </div>
           <div className="logo-text-group">
             <h2 className="logo-title">SmartLink</h2>
-            <span className="logo-badge-tag">PRO</span>
           </div>
 
           {/* Desktop Collapse / Expand Toggle */}
@@ -5347,20 +5344,7 @@ function App() {
               )}
             </div>
 
-            {/* 3. Upgrade button (secondary style, hidden for highest plan) */}
-            {!PLAN_LIMITS[CURRENT_PLAN]?.isHighest && (
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => navigateTo("/pricing")}
-                title="Upgrade plan"
-                aria-label="Upgrade subscription plan"
-              >
-                Upgrade
-              </button>
-            )}
-
-            {/* 4. Create link primary button */}
+            {/* 3. Create link primary button */}
             <Button
               variant="primary"
               size="md"
@@ -5381,7 +5365,7 @@ function App() {
               Create link
             </Button>
 
-            {/* 5. Avatar with online dot */}
+            {/* 4. Avatar with online dot */}
             <div
               className="topbar-avatar-wrapper"
               title={`Signed in as ${user?.username || "Vijay"}`}
@@ -5394,11 +5378,6 @@ function App() {
             </div>
           </div>
         </header>
-
-        {/* 4. Announcement Banner (dismissible below topbar, hidden on Geo Analytics page) */}
-        {activeView !== "geo-analytics" && (
-          <AnnouncementBanner onNavigate={navigateTo} />
-        )}
 
         {/* Main View Switcher: Dashboard vs Campaigns */}
         {activeView === "dashboard" ? (

@@ -69,7 +69,6 @@ export default function MarketingNavbar({ token, currentPath = "/", onNavigate }
               <Link2 size={18} strokeWidth={2} />
             </div>
             <span>SmartLink</span>
-            <span className="mkt-logo-badge">PRO</span>
           </a>
 
           {/* Desktop Nav Links */}

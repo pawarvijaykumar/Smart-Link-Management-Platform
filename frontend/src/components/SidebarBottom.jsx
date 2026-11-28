@@ -15,11 +15,7 @@ import {
 } from "lucide-react";
 import { Badge } from "./ui/Badge";
 import { useTheme } from "../context/ThemeContext";
-import {
-  PLAN_LIMITS,
-  CURRENT_PLAN,
-  APP_INFO,
-} from "../config/plans.config";
+import { APP_INFO } from "../config/plans.config";
 import { CHANGELOG } from "../data/changelog";
 import "./SidebarBottom.css";
 
@@ -42,11 +38,6 @@ export default function SidebarBottom({
   const profileBtnRef = useRef(null);
   const popoverRef = useRef(null);
 
-  const plan = PLAN_LIMITS[CURRENT_PLAN] || PLAN_LIMITS.pro;
-  const maxLinks = plan.maxLinks || 50;
-  const maxClicks = plan.maxClicks || 10000;
-  const linksPct = Math.min(100, Math.round((totalLinks / maxLinks) * 100));
-  const clicksPct = Math.min(100, Math.round((totalClicks / maxClicks) * 100));
 
   // Latest 3 updates from single source of truth changelog data
   const latestUpdates = CHANGELOG.slice(0, 3).map((entry) => {
@@ -215,72 +206,12 @@ export default function SidebarBottom({
       ref={containerRef}
       className={`sidebar-bottom-block ${isCollapsed ? "is-collapsed" : ""}`}
     >
-      {/* 1. Slim Plan Usage Card (Expanded mode only; hidden below 760px viewport height) */}
+      {/* 1. Account Usage Counts (Expanded mode only; hidden below 760px viewport height) */}
       {!isCollapsed && (
         <div className="sidebar-usage-card">
-          <div className="usage-card-header">
-            <div className="usage-card-title-group">
-              <span className="usage-card-title">Plan usage</span>
-              <span className="usage-card-plan">{plan.name}</span>
-            </div>
-            {!plan.isHighest && (
-              <button
-                type="button"
-                className="usage-upgrade-link"
-                onClick={() => onNavigate && onNavigate("/pricing")}
-                title="Upgrade your plan"
-                aria-label="Upgrade your plan"
-              >
-                <span>Upgrade plan</span>
-                <ChevronRight size={11} />
-              </button>
-            )}
-          </div>
-
-          {/* Links Progress */}
-          <div className="usage-item">
-            <div className="usage-label-row">
-              <span className="usage-label">Links</span>
-              <span className="usage-value">
-                {totalLinks} / {maxLinks}
-              </span>
-            </div>
-            <div
-              className="usage-track"
-              role="progressbar"
-              aria-valuenow={totalLinks}
-              aria-valuemin="0"
-              aria-valuemax={maxLinks}
-              aria-label="Links usage progress"
-            >
-              <div
-                className="usage-fill"
-                style={{ width: `${Math.max(linksPct, 2)}%` }}
-              />
-            </div>
-          </div>
-
-          {/* Clicks Progress */}
-          <div className="usage-item">
-            <div className="usage-label-row">
-              <span className="usage-label">Clicks</span>
-              <span className="usage-value">
-                {totalClicks.toLocaleString()} / {maxClicks.toLocaleString()}
-              </span>
-            </div>
-            <div
-              className="usage-track"
-              role="progressbar"
-              aria-valuenow={totalClicks}
-              aria-valuemin="0"
-              aria-valuemax={maxClicks}
-              aria-label="Clicks usage progress"
-            >
-              <div
-                className="usage-fill"
-                style={{ width: `${Math.max(clicksPct, 2)}%` }}
-              />
-            </div>
+          <div className="usage-label-row">
+            <span className="usage-value">{totalLinks} {totalLinks === 1 ? "link" : "links"}</span>
+            <span className="usage-value">{totalClicks.toLocaleString()} {totalClicks === 1 ? "click" : "clicks"}</span>
           </div>
         </div>
       )}
@@ -360,8 +291,8 @@ export default function SidebarBottom({
           aria-expanded={activePopover === "profile"}
           aria-haspopup="menu"
           aria-label={`User profile for ${username}`}
-          data-tooltip={isCollapsed ? `${username} (${plan.badge})` : undefined}
-          title={isCollapsed ? `${username} (${plan.badge})` : undefined}
+          data-tooltip={isCollapsed ? username : undefined}
+          title={isCollapsed ? username : undefined}
         >
           <div className="profile-avatar-container">
             <div className="user-avatar sidebar-avatar">
@@ -376,7 +307,6 @@ export default function SidebarBottom({
                 <span className="profile-username" title={username}>
                   {username}
                 </span>
-                <span className="profile-plan-badge">{plan.badge}</span>
               </div>
               <span className="profile-email" title={user?.email || "smartlink@user"}>
                 {user?.email || "smartlink@user"}
@@ -481,54 +411,10 @@ export default function SidebarBottom({
                     <span className="about-app-name">SmartLink Platform</span>
                     <span className="about-app-version">{APP_INFO.version}</span>
                   </div>
-
-                  <div className="about-status-card">
-                    <div className="status-indicator-row">
-                      <span className="status-dot-pulse" aria-hidden="true" />
-                      <span className="status-text">
-                        System status: <strong>{APP_INFO.status}</strong>
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      className="status-action-link"
-                      onClick={() => {
-                        setActivePopover(null);
-                        onNavigate && onNavigate(APP_INFO.statusUrl);
-                      }}
-                    >
-                      Status page &rarr;
-                    </button>
-                  </div>
-
-                  <div className="about-links-list">
-                    <button
-                      type="button"
-                      className="about-link-row"
-                      onClick={() => {
-                        setActivePopover(null);
-                        onNavigate && onNavigate(APP_INFO.privacyUrl);
-                      }}
-                    >
-                      <span>Privacy Policy</span>
-                      <ExternalLink size={12} />
-                    </button>
-                    <button
-                      type="button"
-                      className="about-link-row"
-                      onClick={() => {
-                        setActivePopover(null);
-                        onNavigate && onNavigate(APP_INFO.termsUrl);
-                      }}
-                    >
-                      <span>Terms of Service</span>
-                      <ExternalLink size={12} />
-                    </button>
-                  </div>
                 </div>
 
                 <div className="popover-footer about-footer">
-                  <span className="about-copyright">&copy; 2026 SmartLink Inc.</span>
+                  <span className="about-copyright">&copy; 2026 SmartLink</span>
                 </div>
               </div>
             )}

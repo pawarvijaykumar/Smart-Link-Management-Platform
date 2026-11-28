@@ -1,7 +1,7 @@
 // CHANGE: Added password recovery — 2026-10-20
 import { useState, useEffect } from "react";
 import axios from "axios";
-import { Link2, TrendingUp, Activity, Globe, QrCode } from "lucide-react";
+import { Link2, Activity, Globe, QrCode } from "lucide-react";
 import { GoogleLogin } from "@react-oauth/google";
 import { useTheme } from "./context/ThemeContext";
 import SpecularButton from "./components/SpecularButton";
@@ -347,15 +347,13 @@ function Login({ onLoginSuccess, initialError = "", initialMode = "login", onNav
 
             {/* Small glass-style floating card */}
             <div className="auth-hero-glass-card">
-              <div className="auth-hero-stat-row">
-                <div className="auth-hero-stat-meta">
-                  <span className="auth-hero-stat-label">Total clicks</span>
-                  <span className="auth-hero-stat-num">34</span>
-                </div>
-                <div className="auth-hero-stat-badge">
-                  <TrendingUp size={12} strokeWidth={2.6} />
-                  <span>+34 vs last 30 days</span>
-                </div>
+              <div className="auth-hero-stat-meta">
+                <span className="auth-hero-stat-label" style={{ fontSize: "12px", fontWeight: "600", color: "#ffffff", marginBottom: "3px" }}>
+                  Per-click analytics
+                </span>
+                <span style={{ fontSize: "11px", color: "rgba(255, 255, 255, 0.72)", lineHeight: "1.4" }}>
+                  See country, device and campaign for every link.
+                </span>
               </div>
             </div>
           </div>
@@ -475,15 +473,13 @@ function Login({ onLoginSuccess, initialError = "", initialMode = "login", onNav
 
             {/* Small glass-style floating card */}
             <div className="auth-hero-glass-card">
-              <div className="auth-hero-stat-row">
-                <div className="auth-hero-stat-meta">
-                  <span className="auth-hero-stat-label">Total clicks</span>
-                  <span className="auth-hero-stat-num">34</span>
-                </div>
-                <div className="auth-hero-stat-badge">
-                  <TrendingUp size={12} strokeWidth={2.6} />
-                  <span>+34 vs last 30 days</span>
-                </div>
+              <div className="auth-hero-stat-meta">
+                <span className="auth-hero-stat-label" style={{ fontSize: "12px", fontWeight: "600", color: "#ffffff", marginBottom: "3px" }}>
+                  Per-click analytics
+                </span>
+                <span style={{ fontSize: "11px", color: "rgba(255, 255, 255, 0.72)", lineHeight: "1.4" }}>
+                  See country, device and campaign for every link.
+                </span>
               </div>
             </div>
           </div>
