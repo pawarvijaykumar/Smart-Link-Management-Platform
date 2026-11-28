@@ -19,6 +19,7 @@ import {
   MousePointerClick,
   ExternalLink,
   Zap,
+  GitFork,
 } from "lucide-react";
 
 export default function LandingPage({ token, onNavigate }) {
@@ -380,6 +381,17 @@ export default function LandingPage({ token, onNavigate }) {
               <h4>Access & Expiration Control</h4>
               <p>
                 Set strict expiration dates or maximum click limits to automatically pause promotional short links.
+              </p>
+            </div>
+
+            {/* Card 6 */}
+            <div className="mkt-grid-card">
+              <div className="mkt-card-icon">
+                <GitFork size={18} />
+              </div>
+              <h4>A/B link testing</h4>
+              <p>
+                Send half of your visitors to one destination and half to another, then compare clicks side by side.
               </p>
             </div>
           </div>

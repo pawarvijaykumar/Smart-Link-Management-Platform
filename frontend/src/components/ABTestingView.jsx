@@ -845,7 +845,7 @@ export default function ABTestingView({ links: propLinks = [], token, apiBaseUrl
             subtitle={`${summary.variantBPercentage}% traffic share`}
           />
           <StatCard
-            title="Winning variant"
+            title="Leading variant"
             value={
               summary.winningVariant === "A"
                 ? "Variant A"
@@ -853,7 +853,7 @@ export default function ABTestingView({ links: propLinks = [], token, apiBaseUrl
                 ? "Variant B"
                 : summary.winningVariant === "TIE"
                 ? "Tie (50/50)"
-                : "No winner yet"
+                : "No leading variant yet"
             }
             icon={<Trophy size={18} />}
             subtitle={summary.winningReason}
@@ -866,7 +866,7 @@ export default function ABTestingView({ links: propLinks = [], token, apiBaseUrl
             <div>
               <h2 className="ab-section-title">Traffic Distribution Split</h2>
               <p className="ab-section-sub">
-                Initial allocation probability is 50/50 via signed browser session cookies.
+                Traffic is split 50/50.
               </p>
             </div>
             <div className="ab-split-legend">
@@ -1402,7 +1402,7 @@ export default function ABTestingView({ links: propLinks = [], token, apiBaseUrl
                   </div>
                 </div>
 
-                {/* Total clicks & Winner Tag */}
+                {/* Total clicks & Leading Variant Tag */}
                 <div className="exp-summary-row">
                   <div className="summary-clicks">
                     <span className="summary-num">{(exp.totalClicks || 0).toLocaleString()}</span>
@@ -1410,10 +1410,10 @@ export default function ABTestingView({ links: propLinks = [], token, apiBaseUrl
                   </div>
                   <div className="summary-winner">
                     {isAWinning && (
-                      <span className="winner-pill tag-a">Variant A Leading</span>
+                      <span className="winner-pill tag-a">Variant A leading</span>
                     )}
                     {isBWinning && (
-                      <span className="winner-pill tag-b">Variant B Leading</span>
+                      <span className="winner-pill tag-b">Variant B leading</span>
                     )}
                     {isTie && (
                       <span className="winner-pill tag-tie">Tie</span>
@@ -1572,7 +1572,7 @@ export default function ABTestingView({ links: propLinks = [], token, apiBaseUrl
                       <div className="preview-split-part part-b">50% Variant B</div>
                     </div>
                     <span className="form-hint">
-                      Equal 50/50 allocation enforced with signed HTTP cookies valid for 30 days.
+                      Traffic is split 50/50.
                     </span>
                   </div>
                 </div>
