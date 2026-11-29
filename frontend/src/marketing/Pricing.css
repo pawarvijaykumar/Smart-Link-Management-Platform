@@ -4,7 +4,7 @@
    - Blur-in entrance animations with ghost flight & staggered item reveals
    - Pro card tinted frame with integrated "Recommended" top edge
    - Unified "$25" price typography (Geist 600 44px tabular-nums)
-   - Faint line art tattoo illustrations behind card text
+   - Free card visual focus with warm brown border and soft glow
    - Pricing-only background: Light vertical gradient, Dark var(--bg),
      soft 700x400px radial glow, 56px "+" SVG tile mask fading toward bottom
    ============================================================================= */
@@ -21,8 +21,6 @@
   --pricing-bg-gradient: var(--bg, #0E1116);
   --plus-color: rgba(255, 255, 255, 0.10);
   --pricing-glow-opacity: 0.20;
-  --tattoo-line: rgba(255, 255, 255, 0.08);
-  --tattoo-line-pro: rgba(255, 255, 255, 0.12);
 }
 
 /* Dark theme background variables */
@@ -30,8 +28,6 @@ html[data-theme="dark"] .pricing-page {
   --pricing-bg-gradient: var(--bg, #0E1116);
   --plus-color: rgba(255, 255, 255, 0.10);
   --pricing-glow-opacity: 0.20;
-  --tattoo-line: rgba(255, 255, 255, 0.08);
-  --tattoo-line-pro: rgba(255, 255, 255, 0.12);
 }
 
 /* Light theme background variables */
@@ -39,8 +35,6 @@ html[data-theme="light"] .pricing-page {
   --pricing-bg-gradient: linear-gradient(180deg, #F3F8FF 0%, #EEF4FF 40%, #F7F8FA 100%);
   --plus-color: rgba(100, 116, 139, 0.35);
   --pricing-glow-opacity: 0.12;
-  --tattoo-line: rgba(15, 23, 42, 0.08);
-  --tattoo-line-pro: rgba(15, 23, 42, 0.12);
 }
 
 /* -----------------------------------------------------------------------------
@@ -221,7 +215,7 @@ html[data-theme="light"] .pricing-page {
               box-shadow 0.25s ease;
 }
 
-/* Card content elevated above line art illustrations */
+/* Card content */
 .pricing-card-content {
   position: relative;
   z-index: 1;
@@ -230,42 +224,11 @@ html[data-theme="light"] .pricing-page {
   flex: 1;
 }
 
-/* Card Line-Art Illustrations */
-.pricing-card-illustration {
-  position: absolute;
-  top: -8px;
-  right: -8px;
-  width: 150px;
-  height: 150px;
-  z-index: 0;
-  pointer-events: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1;
-  color: color-mix(in srgb, var(--text) 9%, transparent);
-}
-
-.pricing-card-illustration--pro {
-  width: 170px;
-  height: 170px;
-  color: color-mix(in srgb, var(--text) 12%, transparent);
-}
-
-[data-theme="dark"] .pricing-card-illustration,
-html[data-theme="dark"] .pricing-card-illustration {
-  color: rgba(255, 255, 255, 0.08);
-}
-
-[data-theme="dark"] .pricing-card-illustration--pro,
-html[data-theme="dark"] .pricing-card-illustration--pro {
-  color: rgba(255, 255, 255, 0.12);
-}
-
 /* Entrance animations */
 .pricing-card--free {
   animation: freeCardBlurIn 800ms cubic-bezier(0.2, 0.8, 0.2, 1) 350ms both;
-  border-color: rgba(122, 74, 43, 0.3) !important;
-  box-shadow: 0 8px 32px rgba(122, 74, 43, 0.08), 0 1px 3px rgba(43, 33, 24, 0.04) !important;
+  border: 1.5px solid #7c4a2b !important;
+  box-shadow: 0 8px 32px rgba(124, 74, 43, 0.12), 0 2px 8px rgba(124, 74, 43, 0.06) !important;
 }
 
 .pricing-card--pro {
@@ -284,8 +247,8 @@ html[data-theme="dark"] .pricing-card-illustration--pro {
 }
 
 .pricing-card--free:hover {
-  border-color: rgba(122, 74, 43, 0.5) !important;
-  box-shadow: 0 12px 36px rgba(122, 74, 43, 0.16) !important;
+  border-color: #7c4a2b !important;
+  box-shadow: 0 12px 36px rgba(124, 74, 43, 0.18), 0 4px 12px rgba(124, 74, 43, 0.08) !important;
 }
 
 /* Status Badges */
@@ -669,6 +632,109 @@ html[data-theme="dark"] .pricing-card-illustration--pro {
 
 .pricing-table-cross {
   color: var(--text-dim);
+}
+
+/* -----------------------------------------------------------------------------
+   FAQ Accordion Section (Landing Page FAQ style)
+   ----------------------------------------------------------------------------- */
+.pricing-faq-section {
+  max-width: 800px;
+  margin: 20px auto 48px;
+  padding: 32px 0 0;
+  animation: headerBlurIn 450ms cubic-bezier(0.2, 0.8, 0.2, 1) 400ms both;
+}
+
+.pricing-faq-header {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.pricing-faq-tag {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(122, 74, 43, 0.1);
+  color: #7A4A2B;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.pricing-faq-title {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #3b2415;
+  margin: 0;
+}
+
+[data-theme="dark"] .pricing-faq-title {
+  color: var(--text);
+}
+
+.pricing-faq-list {
+  max-width: 760px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pricing-faq-item {
+  background: #FFFFFF;
+  border: 1px solid #E2D6C6;
+  border-radius: 18px;
+  box-shadow: 0 2px 10px rgba(43, 33, 24, 0.03);
+  overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+[data-theme="dark"] .pricing-faq-item {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.pricing-faq-item.open {
+  border-color: #7A4A2B;
+  box-shadow: 0 4px 16px rgba(122, 74, 43, 0.08);
+}
+
+.pricing-faq-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 22px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  font-size: 16px;
+  font-weight: 600;
+  color: #3b2415;
+  font-family: inherit;
+}
+
+[data-theme="dark"] .pricing-faq-trigger {
+  color: var(--text);
+}
+
+.pricing-faq-chevron {
+  flex-shrink: 0;
+  color: #7A4A2B;
+}
+
+.pricing-faq-content {
+  padding: 0 22px 18px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #6F5F4F;
+}
+
+[data-theme="dark"] .pricing-faq-content {
+  color: var(--text-muted);
 }
 
 /* -----------------------------------------------------------------------------

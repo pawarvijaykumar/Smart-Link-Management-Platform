@@ -16,6 +16,7 @@ import experimentRoutes from "./routes/experiment.routes.js";
 import reportRoutes from "./routes/report.routes.js";
 import analyticsRoutes from "./routes/analytics.routes.js";
 import publicRoutes from "./routes/public.routes.js";
+import { feedbackRouter, adminFeedbackRouter } from "./routes/feedback.routes.js";
 
 const app = express();
 
@@ -64,6 +65,8 @@ app.use("/api/reports", reportRoutes);
 app.use("/api/analytics", analyticsRoutes);
 app.use("/api/public", publicRoutes);
 app.use("/api", publicRoutes);
+app.use("/api/feedback", feedbackRouter);
+app.use("/api/admin/feedback", adminFeedbackRouter);
 
 // Public short-code redirect at domain root (e.g. https://domain.com/:shortCode)
 app.get("/:shortCode", redirectLink);

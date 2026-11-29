@@ -94,7 +94,11 @@ import {
   Clock,
   Lock,
   Sliders,
+  MessageSquare,
+  MessageSquareText,
 } from "lucide-react";
+import AdminFeedbackView, { AdminForbiddenView } from "./components/AdminFeedbackView";
+import UserFeedbackView from "./components/UserFeedbackView";
 import LinkDetailDrawer from "./components/LinkDetailDrawer";
 import LandingPage from "./marketing/LandingPage";
 import PricingPage from "./marketing/PricingPage";
@@ -3348,6 +3352,10 @@ function App() {
       setCurrentPath(pathname);
       if (pathname === "/settings") {
         setActiveView("settings");
+      } else if (pathname === "/feedback") {
+        setActiveView("feedback");
+      } else if (pathname === "/admin/feedback" || pathname === "/admin") {
+        setActiveView("admin-feedback");
       } else if (pathname === "/dashboard" || pathname === "/app") {
         setActiveView("dashboard");
       }
@@ -3363,6 +3371,10 @@ function App() {
       setCurrentPath(path);
       if (path === "/settings") {
         setActiveView("settings");
+      } else if (path === "/feedback") {
+        setActiveView("feedback");
+      } else if (path === "/admin/feedback" || path === "/admin") {
+        setActiveView("admin-feedback");
       } else if (path === "/dashboard" || path === "/app") {
         setActiveView("dashboard");
       }
@@ -3376,6 +3388,12 @@ function App() {
     try {
       if (typeof window !== "undefined" && window.location.pathname === "/settings") {
         return "settings";
+      }
+      if (typeof window !== "undefined" && window.location.pathname === "/feedback") {
+        return "feedback";
+      }
+      if (typeof window !== "undefined" && (window.location.pathname === "/admin/feedback" || window.location.pathname === "/admin")) {
+        return "admin-feedback";
       }
       if (typeof window !== "undefined" && (window.location.pathname === "/geo-analytics" || window.location.pathname === "/geo")) {
         return "geo-analytics";
@@ -3474,6 +3492,27 @@ function App() {
   const [showNotificationsDropdown, setShowNotificationsDropdown] = useState(false);
   const notificationsRef = useRef(null);
 
+  // Unread feedback notification state
+  const [hasUnreadFeedback, setHasUnreadFeedback] = useState(false);
+
+  const checkUnreadFeedback = useCallback(async () => {
+    const activeToken = token || localStorage.getItem("token");
+    if (!activeToken) return;
+    try {
+      const res = await axios.get(`${API_BASE_URL}/api/feedback/mine`, {
+        headers: { Authorization: `Bearer ${activeToken}` },
+      });
+      if (res.data && res.data.success) {
+        setHasUnreadFeedback(Boolean(res.data.hasUnread));
+      }
+    } catch (_) {}
+  }, [token]);
+
+  useEffect(() => {
+    if (!token) return;
+    checkUnreadFeedback();
+  }, [token, checkUnreadFeedback]);
+
   // Handle session expiration
   const handleSessionExpired = useCallback(
     (message = "Your login session expired. Please log in again.") => {
@@ -3518,6 +3557,7 @@ function App() {
       setUnreadCount(0);
       setNotificationsError("");
       setShowNotificationsDropdown(false);
+      setHasUnreadFeedback(false);
       setActiveView("dashboard");
       setAuthError(message);
     },
@@ -3708,6 +3748,7 @@ function App() {
       setUnreadCount(0);
       setNotificationsError("");
       setShowNotificationsDropdown(false);
+      setHasUnreadFeedback(false);
       setActiveView("dashboard");
       setCampaignRange("all");
       setError("");
@@ -3968,6 +4009,9 @@ function App() {
 
         if (profileRes.status === "fulfilled" && profileRes.value.data?.user) {
           setUser(profileRes.value.data.user);
+          try {
+            localStorage.setItem("user", JSON.stringify(profileRes.value.data.user));
+          } catch (_) {}
         }
 
         if (linksRes.status === "fulfilled") {
@@ -5139,6 +5183,50 @@ function App() {
               </span>
               <span className="nav-item-text">Settings</span>
             </button>
+
+            {/* User Feedback item (Visible to all users, with brown notification dot) */}
+            <button
+              type="button"
+              className={`nav-item ${activeView === "feedback" ? "active" : ""}`}
+              onClick={() => {
+                setActiveView("feedback");
+                setIsMobileMenuOpen(false);
+                navigateTo("/feedback");
+              }}
+              title={isSidebarCollapsed ? "Feedback" : undefined}
+              data-tooltip="Feedback"
+              aria-label="Feedback"
+            >
+              <span className="nav-item-icon feedback-nav-icon-wrap">
+                <MessageSquare size={18} />
+                {hasUnreadFeedback && <span className="feedback-nav-dot" />}
+              </span>
+              <span className="nav-item-text">Feedback</span>
+              {hasUnreadFeedback && !isSidebarCollapsed && (
+                <span className="feedback-nav-badge-dot" />
+              )}
+            </button>
+
+            {/* Feedback inbox item (Visible ONLY to admins, at the bottom of the sidebar list above the user menu) */}
+            {user?.isAdmin && (
+              <button
+                type="button"
+                className={`nav-item ${activeView === "admin-feedback" ? "active" : ""}`}
+                onClick={() => {
+                  setActiveView("admin-feedback");
+                  setIsMobileMenuOpen(false);
+                  navigateTo("/admin/feedback");
+                }}
+                title={isSidebarCollapsed ? "Feedback inbox" : undefined}
+                data-tooltip="Feedback inbox"
+                aria-label="Feedback inbox"
+              >
+                <span className="nav-item-icon">
+                  <MessageSquareText size={18} />
+                </span>
+                <span className="nav-item-text">Feedback inbox</span>
+              </button>
+            )}
           </nav>
         </div>
 
@@ -5682,6 +5770,23 @@ function App() {
             token={token}
             apiBaseUrl={API_BASE_URL}
           />
+        ) : activeView === "feedback" ? (
+          <UserFeedbackView
+            token={token}
+            user={user}
+            onNavigate={navigateTo}
+            onMarkSeen={() => setHasUnreadFeedback(false)}
+          />
+        ) : activeView === "admin-feedback" ? (
+          user?.isAdmin ? (
+            <AdminFeedbackView
+              token={token}
+              user={user}
+              onNavigate={navigateTo}
+            />
+          ) : (
+            <AdminForbiddenView onNavigate={navigateTo} />
+          )
         ) : activeView === "settings" ? (
           <SettingsView
             user={user}

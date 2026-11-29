@@ -313,6 +313,48 @@ button {
   text-overflow: ellipsis;
 }
 
+/* Feedback Nav Notification Dot */
+.feedback-nav-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.feedback-nav-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #7c4a2b;
+  border: 1.5px solid var(--surface, #ffffff);
+  box-shadow: 0 0 0 1px rgba(124, 74, 43, 0.35);
+}
+
+.feedback-nav-badge-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #7c4a2b;
+  margin-left: auto;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1px rgba(124, 74, 43, 0.3);
+  animation: pulse-dot 2s infinite ease-in-out;
+}
+
+@keyframes pulse-dot {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.35);
+    opacity: 0.75;
+  }
+}
+
 /* Collapsed Sidebar */
 .sidebar.collapsed {
   width: 72px;

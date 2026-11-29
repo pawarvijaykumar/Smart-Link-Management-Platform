@@ -6,6 +6,7 @@ import {
   Sun,
   Moon,
   Settings,
+  MessageSquare,
   LayoutDashboard,
   Link2,
   QrCode,
@@ -335,6 +336,17 @@ export default function CommandPalette({
         keywords: "reports export csv pdf schedule automated download",
       },
       {
+        id: "nav-feedback",
+        group: "Navigate",
+        icon: MessageSquare,
+        iconName: "MessageSquare",
+        label: "Feedback & Suggestions",
+        subtitle: "Share ideas, report bugs, and view team replies",
+        actionType: "navigate-view",
+        actionPayload: "feedback",
+        keywords: "feedback suggest bug idea question praise replies contact",
+      },
+      {
         id: "nav-settings",
         group: "Navigate",
         icon: Settings,
@@ -420,6 +432,7 @@ export default function CommandPalette({
           else if (r.iconName === "Sun") IconComponent = Sun;
           else if (r.iconName === "Moon") IconComponent = Moon;
           else if (r.iconName === "Settings") IconComponent = Settings;
+          else if (r.iconName === "MessageSquare") IconComponent = MessageSquare;
           else if (r.iconName === "LayoutDashboard") IconComponent = LayoutDashboard;
           else if (r.iconName === "Link2") IconComponent = Link2;
           else if (r.iconName === "QrCode") IconComponent = QrCode;

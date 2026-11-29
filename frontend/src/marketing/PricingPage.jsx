@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import MarketingLayout from "./MarketingLayout";
-import { Check, ArrowRight } from "lucide-react";
+import { Check, ArrowRight, ChevronDown } from "lucide-react";
 import "./Pricing.css";
 
 const PLANS = [
@@ -24,10 +24,10 @@ const PLANS = [
     statusBadge: "Coming later",
     description: "Extended analytics retention and power marketing features.",
     features: [
-      "Planned: Extended analytics retention",
-      "Planned: Custom link tags and bulk tagging",
-      "Planned: Custom QR code styling",
-      "Planned: Scheduled link activation",
+      "Extended analytics retention",
+      "Custom link tags and bulk tagging",
+      "Custom QR code styling",
+      "Scheduled link activation",
     ],
   },
   {
@@ -36,16 +36,35 @@ const PLANS = [
     statusBadge: "Coming later",
     description: "Collaborative workspaces and team-level administration.",
     features: [
-      "Planned: Multi-user team workspace",
-      "Planned: Team role permissions",
-      "Planned: Shared link collections",
-      "Planned: Organization-level audit logs",
+      "Multi-user team workspace",
+      "Team role permissions",
+      "Shared link collections",
+      "Organization-level audit logs",
     ],
+  },
+];
+
+const PRICING_FAQS = [
+  {
+    question: "Is SmartLink really free?",
+    answer:
+      "Yes. SmartLink is free to use while it is in development, and there are no paid tiers or click limits right now.",
+  },
+  {
+    question: "Will there be paid plans?",
+    answer:
+      "Pro and Team plans are planned, but they are not available yet. They are not for sale and nothing is charged.",
+  },
+  {
+    question: "Where is my data stored?",
+    answer:
+      "Your links and click data are stored in the SmartLink database and are only visible to your account.",
   },
 ];
 
 export default function PricingPage({ token, onNavigate }) {
   const [isAnimating, setIsAnimating] = useState(true);
+  const [openFaqIndex, setOpenFaqIndex] = useState(0);
 
   // Remove will-change after entrance animation completes
   useEffect(() => {
@@ -72,43 +91,7 @@ export default function PricingPage({ token, onNavigate }) {
     const ctaHref = isFree ? (token ? "/dashboard" : "/register") : null;
 
     return (
-      <>
-        {plan.id === "free" && (
-          <svg
-            viewBox="0 0 160 160"
-            className="pricing-card-illustration pricing-card-illustration--free"
-            aria-hidden="true"
-          >
-            <rect x="14" y="52" width="76" height="40" rx="20" />
-            <rect x="70" y="68" width="76" height="40" rx="20" />
-          </svg>
-        )}
-        {plan.id === "pro" && (
-          <svg
-            viewBox="0 0 160 160"
-            className="pricing-card-illustration pricing-card-illustration--pro"
-            aria-hidden="true"
-          >
-            <path d="M80 8L90 70L152 80L90 90L80 152L70 90L8 80L70 70Z" />
-            <path
-              d="M80 30L88 72L130 80L88 88L80 130L72 88L30 80L72 72Z"
-              transform="rotate(45 80 80)"
-            />
-          </svg>
-        )}
-        {plan.id === "team" && (
-          <svg
-            viewBox="0 0 160 160"
-            className="pricing-card-illustration pricing-card-illustration--team"
-            aria-hidden="true"
-          >
-            <circle cx="80" cy="80" r="64" />
-            <ellipse cx="80" cy="80" rx="28" ry="64" />
-            <path d="M16 80H144M24 48H136M24 112H136" />
-          </svg>
-        )}
-
-        <div className="pricing-card-content">
+      <div className="pricing-card-content">
         <div className="pricing-badge-row">
           <span className={`pricing-badge pricing-badge--${isFree ? "available" : "coming-soon"}`}>
             {plan.statusBadge}
@@ -121,7 +104,7 @@ export default function PricingPage({ token, onNavigate }) {
         {isFree ? (
           <div className="pricing-price-row">
             <span className="pricing-price-full">$0</span>
-            <span className="pricing-price-period">/forever</span>
+            <span className="pricing-price-period">Free during development</span>
           </div>
         ) : (
           <div className="pricing-price-row pricing-price-row--planned">
@@ -161,8 +144,7 @@ export default function PricingPage({ token, onNavigate }) {
           </button>
         )}
       </div>
-    </>
-  );
+    );
   };
 
   return (
@@ -209,6 +191,58 @@ export default function PricingPage({ token, onNavigate }) {
               {renderCardInner(PLANS[2])}
             </article>
           </div>
+
+          {/* FAQ SECTION */}
+          <section className="pricing-faq-section" aria-labelledby="pricing-faq-title">
+            <div className="pricing-faq-header">
+              <div className="pricing-faq-tag">FAQ</div>
+              <h2 id="pricing-faq-title" className="pricing-faq-title">
+                Frequently asked questions
+              </h2>
+            </div>
+            <div className="pricing-faq-list" role="region" aria-label="Frequently Asked Questions">
+              {PRICING_FAQS.map((item, idx) => {
+                const isOpen = openFaqIndex === idx;
+                const triggerId = `pricing-faq-trigger-${idx}`;
+                const panelId = `pricing-faq-panel-${idx}`;
+
+                return (
+                  <div key={idx} className={`pricing-faq-item ${isOpen ? "open" : ""}`}>
+                    <button
+                      id={triggerId}
+                      type="button"
+                      className="pricing-faq-trigger"
+                      onClick={() => setOpenFaqIndex((prev) => (prev === idx ? -1 : idx))}
+                      aria-expanded={isOpen}
+                      aria-controls={panelId}
+                    >
+                      <span>{item.question}</span>
+                      <ChevronDown
+                        size={18}
+                        className="pricing-faq-chevron"
+                        aria-hidden="true"
+                        style={{
+                          transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
+                          transition: "transform 0.2s ease",
+                        }}
+                      />
+                    </button>
+
+                    {isOpen && (
+                      <div
+                        id={panelId}
+                        role="region"
+                        aria-labelledby={triggerId}
+                        className="pricing-faq-content"
+                      >
+                        <p style={{ margin: 0 }}>{item.answer}</p>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
         </div>
       </div>
     </MarketingLayout>

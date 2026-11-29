@@ -4,6 +4,7 @@ import {
   ALLOWED_APPEARANCE_VALUES,
   normalizeUserAppearance,
 } from "../models/user.model.js";
+import { isEmailAdmin } from "../middleware/admin.middleware.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 // CHANGE: Added password recovery — 2026-10-20
@@ -64,6 +65,7 @@ const createUser = async (req, res) => {
     const userResponse = user.toObject();
     delete userResponse.password;
     userResponse.appearance = normalizeUserAppearance(user.appearance);
+    userResponse.isAdmin = isEmailAdmin(user.email);
 
     return res.status(201).json({
       success: true,
@@ -294,6 +296,7 @@ console.log("USERS IN DB:", await User.find({}, { email: 1, username: 1 }).lean(
     const userResponse = user.toObject();
     delete userResponse.password;
     userResponse.appearance = normalizeUserAppearance(user.appearance);
+    userResponse.isAdmin = isEmailAdmin(user.email);
     delete userResponse.refreshTokens;
     delete userResponse.resetPasswordToken;
     delete userResponse.resetPasswordExpires;
@@ -418,6 +421,7 @@ const googleLoginUser = async (req, res) => {
     const userResponse = user.toObject();
     delete userResponse.password;
     userResponse.appearance = normalizeUserAppearance(user.appearance);
+    userResponse.isAdmin = isEmailAdmin(user.email);
     delete userResponse.refreshTokens;
     delete userResponse.resetPasswordToken;
     delete userResponse.resetPasswordExpires;
@@ -523,6 +527,7 @@ const refreshToken = async (req, res) => {
     delete userResponse.resetPasswordToken;
     delete userResponse.resetPasswordExpires;
     userResponse.appearance = normalizeUserAppearance(updatedUser.appearance);
+    userResponse.isAdmin = isEmailAdmin(updatedUser.email);
 
     return res.status(200).json({
       success: true,
@@ -580,6 +585,7 @@ const getMyProfile = async (req, res) => {
     }
 
     user.appearance = normalizeUserAppearance(user.appearance);
+    user.isAdmin = isEmailAdmin(user.email);
 
     res.status(200).json({
       success: true,
