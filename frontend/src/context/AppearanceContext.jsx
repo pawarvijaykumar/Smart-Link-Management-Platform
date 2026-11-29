@@ -1,8 +1,17 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import axios from "axios";
 
-export const STORAGE_KEY = "smartlink.appearance";
-export const LEGACY_STORAGE_KEY = "smartlink-appearance";
+export const PUBLIC_MODE_KEY = "smartlink_public_mode";
+export const getUserAppearanceKey = (userId) => (userId ? `smartlink_appearance_${userId}` : null);
+
+// Cleanup legacy global storage keys
+try {
+  if (typeof localStorage !== "undefined") {
+    localStorage.removeItem("smartlink.appearance");
+    localStorage.removeItem("smartlink-appearance");
+    localStorage.removeItem("smartlink_sidebar_collapsed");
+  }
+} catch (_) {}
 
 export const LIGHT_PRESETS = [
   {
@@ -82,78 +91,171 @@ export const ACCENT_PRESETS = [
 ];
 
 export const DEFAULT_APPEARANCE = {
-  theme: "light",          // "light" | "dark" | "system"
-  preset: "cream",        // light: cream, paper, sand, stone; dark: espresso, charcoal
-  accent: "brown",        // brown, terracotta, olive, forest, amber, slate-blue
-  density: "comfortable",  // "comfortable" | "compact"
-  sidebar: "expanded",    // "expanded" | "collapsed"
+  themeMode: "light",
+  background: "cream",
+  accent: "brown",
+  density: "comfortable",
+  sidebarDefault: "expanded",
+  // Aliases for backwards compatibility:
+  theme: "light",
+  preset: "cream",
+  sidebar: "expanded",
 };
 
-// Normalize and migrate appearance data
-export function normalizeAppearance(raw) {
-  if (!raw || typeof raw !== "object") return { ...DEFAULT_APPEARANCE };
-  const theme = ["light", "dark", "system"].includes(raw.theme) ? raw.theme : "light";
-  
-  // Migrate raw.bg to raw.preset if needed
-  let preset = raw.preset || raw.bg || (theme === "dark" ? "espresso" : "cream");
-  if (preset === "warm" || preset === "slate" || preset === "midnight" || preset === "graphite" || preset === "ink") {
-    preset = theme === "dark" ? "espresso" : "cream";
-  }
-
-  let accent = raw.accent || "brown";
-  if (accent === "sand" || accent === "indigo" || accent === "purple" || accent === "emerald") {
-    accent = accent === "sand" ? "slate-blue" : accent === "emerald" ? "forest" : "brown";
-  }
-
-  const density = raw.density === "compact" ? "compact" : "comfortable";
-  const sidebar = raw.sidebar === "collapsed" ? "collapsed" : "expanded";
-
-  return { theme, preset, accent, density, sidebar };
-}
-
-export function resolveEffectiveTheme(theme) {
-  if (theme === "system") {
+export function resolveEffectiveTheme(themeMode) {
+  const mode = themeMode || "light";
+  if (mode === "system") {
     if (typeof window !== "undefined" && window.matchMedia) {
       return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
     }
     return "light";
   }
-  return theme === "dark" ? "dark" : "light";
+  return mode === "dark" ? "dark" : "light";
 }
 
-export function resolveEffectivePreset(theme, preset) {
-  const effTheme = resolveEffectiveTheme(theme);
+export function resolveEffectivePreset(themeMode, background) {
+  const effTheme = resolveEffectiveTheme(themeMode);
   if (effTheme === "dark") {
-    if (DARK_PRESETS.some((p) => p.id === preset)) return preset;
+    if (DARK_PRESETS.some((p) => p.id === background)) return background;
     return "espresso";
   }
-  if (LIGHT_PRESETS.some((p) => p.id === preset)) return preset;
+  if (LIGHT_PRESETS.some((p) => p.id === background)) return background;
   return "cream";
+}
+
+export function normalizeAppearance(raw) {
+  if (!raw || typeof raw !== "object") return { ...DEFAULT_APPEARANCE };
+
+  const themeMode = ["light", "dark", "system"].includes(raw.themeMode || raw.theme)
+    ? (raw.themeMode || raw.theme)
+    : "light";
+
+  const effTheme = resolveEffectiveTheme(themeMode);
+  const rawBg = raw.background || raw.preset || raw.bg;
+  let background = rawBg || (effTheme === "dark" ? "espresso" : "cream");
+
+  if (effTheme === "dark") {
+    if (!DARK_PRESETS.some((p) => p.id === background)) background = "espresso";
+  } else {
+    if (!LIGHT_PRESETS.some((p) => p.id === background)) background = "cream";
+  }
+
+  const accent = ACCENT_PRESETS.some((a) => a.id === raw.accent) ? raw.accent : "brown";
+  const density = raw.density === "compact" ? "compact" : "comfortable";
+  const sidebarDefault =
+    raw.sidebarDefault === "collapsed" || raw.sidebar === "collapsed" ? "collapsed" : "expanded";
+
+  return {
+    themeMode,
+    background,
+    accent,
+    density,
+    sidebarDefault,
+    theme: themeMode,
+    preset: background,
+    sidebar: sidebarDefault,
+  };
+}
+
+export function applyAppearanceToDom(appObj) {
+  if (typeof document === "undefined") return;
+  const docEl = document.documentElement;
+  const effTheme = resolveEffectiveTheme(appObj.themeMode || appObj.theme);
+  const effPreset = resolveEffectivePreset(effTheme, appObj.background || appObj.preset);
+
+  docEl.setAttribute("data-theme", effTheme);
+  docEl.setAttribute("data-preset", effPreset);
+  docEl.setAttribute("data-bg", effPreset);
+  docEl.setAttribute("data-accent", appObj.accent || "brown");
+  docEl.setAttribute("data-density", appObj.density || "comfortable");
+
+  const isCollapsed =
+    appObj.sidebarDefault === "collapsed" || appObj.sidebar === "collapsed";
+  if (isCollapsed) {
+    docEl.classList.add("sidebar-default-collapsed");
+  } else {
+    docEl.classList.remove("sidebar-default-collapsed");
+  }
+}
+
+function getInitialState() {
+  try {
+    if (typeof localStorage !== "undefined") {
+      const token = localStorage.getItem("token");
+      const userRaw = localStorage.getItem("user");
+      if (token && userRaw) {
+        const user = JSON.parse(userRaw);
+        const userId = user._id || user.userId || user.id;
+        if (userId) {
+          const cached = localStorage.getItem(getUserAppearanceKey(userId));
+          if (cached) {
+            return {
+              appearance: normalizeAppearance(JSON.parse(cached)),
+              activeUserId: userId,
+            };
+          }
+          if (user.appearance) {
+            return {
+              appearance: normalizeAppearance(user.appearance),
+              activeUserId: userId,
+            };
+          }
+          return {
+            appearance: { ...DEFAULT_APPEARANCE },
+            activeUserId: userId,
+          };
+        }
+      }
+
+      // Logged-out initial state: check smartlink_public_mode (default: light)
+      const publicMode = localStorage.getItem(PUBLIC_MODE_KEY);
+      if (publicMode === "dark") {
+        return {
+          appearance: normalizeAppearance({
+            themeMode: "dark",
+            background: "espresso",
+            accent: "brown",
+            density: "comfortable",
+            sidebarDefault: "expanded",
+          }),
+          activeUserId: null,
+        };
+      }
+    }
+  } catch (_) {}
+
+  return {
+    appearance: { ...DEFAULT_APPEARANCE },
+    activeUserId: null,
+  };
 }
 
 const AppearanceContext = createContext({
   ...DEFAULT_APPEARANCE,
   effectiveTheme: "light",
   effectivePreset: "cream",
+  effectiveBackground: "cream",
   setTheme: () => {},
+  setThemeMode: () => {},
   setPreset: () => {},
+  setBackground: () => {},
   setBg: () => {},
   setAccent: () => {},
   setDensity: () => {},
   setSidebar: () => {},
+  setSidebarDefault: () => {},
   updateAppearance: () => {},
+  loadUserPreferences: () => {},
+  resetToDefault: () => {},
+  togglePublicMode: () => {},
+  activeUserId: null,
+  setActiveUserId: () => {},
 });
 
 export const AppearanceProvider = ({ children }) => {
-  const [appearance, setAppearance] = useState(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
-      if (stored) {
-        return normalizeAppearance(JSON.parse(stored));
-      }
-    } catch (_) {}
-    return { ...DEFAULT_APPEARANCE };
-  });
+  const [initial] = useState(() => getInitialState());
+  const [activeUserId, setActiveUserId] = useState(initial.activeUserId);
+  const [appearance, setAppearance] = useState(initial.appearance);
 
   const [systemIsDark, setSystemIsDark] = useState(() => {
     if (typeof window !== "undefined" && window.matchMedia) {
@@ -178,137 +280,264 @@ export const AppearanceProvider = ({ children }) => {
   }, []);
 
   const effectiveTheme =
-    appearance.theme === "system"
+    appearance.themeMode === "system"
       ? systemIsDark
         ? "dark"
         : "light"
-      : appearance.theme;
+      : resolveEffectiveTheme(appearance.themeMode);
 
-  const effectivePreset = resolveEffectivePreset(effectiveTheme, appearance.preset);
+  const effectivePreset = resolveEffectivePreset(effectiveTheme, appearance.background);
 
-  // Apply DOM attributes & persist on every change
+  // Apply DOM attributes on appearance state changes
   useEffect(() => {
-    const docEl = document.documentElement;
-    docEl.setAttribute("data-theme", effectiveTheme);
-    docEl.setAttribute("data-preset", effectivePreset);
-    docEl.setAttribute("data-bg", effectivePreset); // compatibility alias
-    docEl.setAttribute("data-accent", appearance.accent);
-    docEl.setAttribute("data-density", appearance.density);
-
-    // Apply sidebar default class/attribute
-    if (appearance.sidebar === "collapsed") {
-      docEl.classList.add("sidebar-default-collapsed");
-    } else {
-      docEl.classList.remove("sidebar-default-collapsed");
-    }
-
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(appearance));
-      localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(appearance));
-    } catch (_) {}
+    applyAppearanceToDom(appearance);
   }, [appearance, effectiveTheme, effectivePreset]);
 
-  // Sync with backend asynchronously
-  const syncToBackend = useCallback((nextState) => {
+  // Load preferences for a specific user
+  const loadUserPreferences = useCallback(async (userId, token, initialObj) => {
+    if (!userId) return;
+    setActiveUserId(userId);
+
+    // 1. Check local cache (smartlink_appearance_<userId>)
+    let cachedApp = null;
     try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
-      let userId = null;
-      const storedUser = localStorage.getItem("user");
-      if (storedUser) {
-        try {
-          const userObj = JSON.parse(storedUser);
-          userId = userObj._id || userObj.userId;
-        } catch (_) {}
-      }
-
-      if (!userId && token.includes(".")) {
-        try {
-          const payload = JSON.parse(atob(token.split(".")[1]));
-          userId = payload.userId || payload.id || payload._id;
-        } catch (_) {}
-      }
-
-      if (userId) {
-        axios.patch(
-          `/api/v1/users/${userId}`,
-          { appearance: nextState },
-          { headers: { Authorization: `Bearer ${token}` } }
-        ).then((res) => {
-          if (res.data?.success && res.data?.user) {
-            try {
-              localStorage.setItem("user", JSON.stringify(res.data.user));
-            } catch (_) {}
-          }
-        }).catch(() => {
-          // Fallback to explicit localhost:5000 if needed
-          axios.patch(
-            `http://localhost:5000/api/v1/users/${userId}`,
-            { appearance: nextState },
-            { headers: { Authorization: `Bearer ${token}` } }
-          ).catch(() => {});
-        });
+      const cached = localStorage.getItem(getUserAppearanceKey(userId));
+      if (cached) {
+        cachedApp = normalizeAppearance(JSON.parse(cached));
       }
     } catch (_) {}
+
+    if (cachedApp) {
+      setAppearance(cachedApp);
+      applyAppearanceToDom(cachedApp);
+    } else if (initialObj) {
+      const norm = normalizeAppearance(initialObj);
+      setAppearance(norm);
+      applyAppearanceToDom(norm);
+      try {
+        localStorage.setItem(getUserAppearanceKey(userId), JSON.stringify(norm));
+      } catch (_) {}
+    } else {
+      const def = { ...DEFAULT_APPEARANCE };
+      setAppearance(def);
+      applyAppearanceToDom(def);
+      try {
+        localStorage.setItem(getUserAppearanceKey(userId), JSON.stringify(def));
+      } catch (_) {}
+    }
+
+    // 2. Fetch fresh preferences from backend
+    const authToken = token || (typeof localStorage !== "undefined" ? localStorage.getItem("token") : null);
+    if (authToken) {
+      try {
+        const res = await axios
+          .get("/api/v1/users/preferences", {
+            headers: { Authorization: `Bearer ${authToken}` },
+          })
+          .catch(() =>
+            axios.get("http://localhost:5000/api/v1/users/preferences", {
+              headers: { Authorization: `Bearer ${authToken}` },
+            })
+          );
+
+        if (res?.data?.success && (res.data.preferences || res.data.appearance)) {
+          const serverApp = normalizeAppearance(res.data.preferences || res.data.appearance);
+          setAppearance(serverApp);
+          applyAppearanceToDom(serverApp);
+          try {
+            localStorage.setItem(getUserAppearanceKey(userId), JSON.stringify(serverApp));
+          } catch (_) {}
+        }
+      } catch (_) {}
+    }
   }, []);
 
-  const updateAppearance = useCallback((updates) => {
-    setAppearance((prev) => {
-      let next = { ...prev, ...updates };
+  // Reset to default on logout
+  const resetToDefault = useCallback(() => {
+    setActiveUserId(null);
 
-      // If theme changed, auto-adjust preset if current preset is incompatible with new theme
-      if (updates.theme && updates.theme !== prev.theme) {
-        const nextEffTheme = resolveEffectiveTheme(updates.theme);
-        if (nextEffTheme === "dark" && !DARK_PRESETS.some((p) => p.id === next.preset)) {
-          next.preset = "espresso";
-        } else if (nextEffTheme === "light" && !LIGHT_PRESETS.some((p) => p.id === next.preset)) {
-          next.preset = "cream";
-        }
-      }
+    let publicMode = "light";
+    try {
+      publicMode = localStorage.getItem(PUBLIC_MODE_KEY) || "light";
+    } catch (_) {}
 
-      // If preset changed, ensure valid
-      if (updates.preset || updates.bg) {
-        const targetPreset = updates.preset || updates.bg;
-        next.preset = targetPreset;
-      }
-
-      // If sidebar default changed, update localStorage
-      if (updates.sidebar) {
-        try {
-          localStorage.setItem("smartlink_sidebar_collapsed", updates.sidebar === "collapsed" ? "true" : "false");
-        } catch (_) {}
-      }
-
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-        localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(next));
-      } catch (_) {}
-
-      syncToBackend(next);
-      return next;
+    const nextApp = normalizeAppearance({
+      themeMode: publicMode === "dark" ? "dark" : "light",
+      background: publicMode === "dark" ? "espresso" : "cream",
+      accent: "brown",
+      density: "comfortable",
+      sidebarDefault: "expanded",
     });
-  }, [syncToBackend]);
 
-  const setTheme = useCallback((theme) => updateAppearance({ theme }), [updateAppearance]);
-  const setPreset = useCallback((preset) => updateAppearance({ preset }), [updateAppearance]);
-  const setBg = useCallback((bg) => updateAppearance({ preset: bg }), [updateAppearance]);
+    setAppearance(nextApp);
+    applyAppearanceToDom(nextApp);
+  }, []);
+
+  // Marketing navbar public toggle for logged-out pages
+  const togglePublicMode = useCallback(() => {
+    let currentMode = "light";
+    try {
+      currentMode = localStorage.getItem(PUBLIC_MODE_KEY) || "light";
+    } catch (_) {}
+
+    const nextMode = currentMode === "dark" ? "light" : "dark";
+    try {
+      localStorage.setItem(PUBLIC_MODE_KEY, nextMode);
+    } catch (_) {}
+
+    const nextApp = normalizeAppearance({
+      themeMode: nextMode,
+      background: nextMode === "dark" ? "espresso" : "cream",
+      accent: "brown",
+      density: "comfortable",
+      sidebarDefault: "expanded",
+    });
+
+    setAppearance(nextApp);
+    applyAppearanceToDom(nextApp);
+  }, []);
+
+  // Update appearance (immediately applies & syncs via PATCH)
+  const updateAppearance = useCallback(
+    (updates) => {
+      setAppearance((prev) => {
+        const themeMode =
+          updates.themeMode !== undefined
+            ? updates.themeMode
+            : updates.theme !== undefined
+            ? updates.theme
+            : prev.themeMode;
+
+        let background =
+          updates.background !== undefined
+            ? updates.background
+            : updates.preset !== undefined
+            ? updates.preset
+            : updates.bg !== undefined
+            ? updates.bg
+            : prev.background;
+
+        const accent = updates.accent !== undefined ? updates.accent : prev.accent;
+        const density = updates.density !== undefined ? updates.density : prev.density;
+        const sidebarDefault =
+          updates.sidebarDefault !== undefined
+            ? updates.sidebarDefault
+            : updates.sidebar !== undefined
+            ? updates.sidebar
+            : prev.sidebarDefault;
+
+        // Auto-adjust background if theme changed to incompatible mode
+        const effTheme = resolveEffectiveTheme(themeMode);
+        if (effTheme === "dark" && !DARK_PRESETS.some((p) => p.id === background)) {
+          background = "espresso";
+        } else if (effTheme === "light" && !LIGHT_PRESETS.some((p) => p.id === background)) {
+          background = "cream";
+        }
+
+        const next = normalizeAppearance({
+          themeMode,
+          background,
+          accent,
+          density,
+          sidebarDefault,
+        });
+
+        // Immediately apply to DOM
+        applyAppearanceToDom(next);
+
+        // Find active userId and token
+        let userId = activeUserId;
+        let token = null;
+        try {
+          token = localStorage.getItem("token");
+          if (!userId) {
+            const userRaw = localStorage.getItem("user");
+            if (userRaw) {
+              const u = JSON.parse(userRaw);
+              userId = u._id || u.userId || u.id;
+            }
+          }
+        } catch (_) {}
+
+        if (userId) {
+          // Persist to per-user cache
+          try {
+            localStorage.setItem(getUserAppearanceKey(userId), JSON.stringify(next));
+          } catch (_) {}
+
+          // Save to backend PATCH
+          if (token) {
+            const payload = {
+              themeMode: next.themeMode,
+              background: next.background,
+              accent: next.accent,
+              density: next.density,
+              sidebarDefault: next.sidebarDefault,
+            };
+            axios
+              .patch("/api/v1/users/preferences", payload, {
+                headers: { Authorization: `Bearer ${token}` },
+              })
+              .catch(() => {
+                axios
+                  .patch("http://localhost:5000/api/v1/users/preferences", payload, {
+                    headers: { Authorization: `Bearer ${token}` },
+                  })
+                  .catch(() => {});
+              });
+          }
+        } else {
+          // Logged-out update (public mode toggle)
+          try {
+            localStorage.setItem(PUBLIC_MODE_KEY, next.themeMode);
+          } catch (_) {}
+        }
+
+        return next;
+      });
+    },
+    [activeUserId]
+  );
+
+  const setTheme = useCallback((theme) => updateAppearance({ themeMode: theme }), [updateAppearance]);
+  const setThemeMode = useCallback((themeMode) => updateAppearance({ themeMode }), [updateAppearance]);
+  const setPreset = useCallback((preset) => updateAppearance({ background: preset }), [updateAppearance]);
+  const setBackground = useCallback((background) => updateAppearance({ background }), [updateAppearance]);
+  const setBg = useCallback((bg) => updateAppearance({ background: bg }), [updateAppearance]);
   const setAccent = useCallback((accent) => updateAppearance({ accent }), [updateAppearance]);
   const setDensity = useCallback((density) => updateAppearance({ density }), [updateAppearance]);
-  const setSidebar = useCallback((sidebar) => updateAppearance({ sidebar }), [updateAppearance]);
+  const setSidebar = useCallback((sidebar) => updateAppearance({ sidebarDefault: sidebar }), [updateAppearance]);
+  const setSidebarDefault = useCallback((sidebarDefault) => updateAppearance({ sidebarDefault }), [updateAppearance]);
 
   const contextValue = {
     ...appearance,
-    bg: effectivePreset, // alias for backwards compatibility
+    themeMode: appearance.themeMode,
+    theme: appearance.themeMode, // alias
+    background: appearance.background,
+    preset: appearance.background, // alias
+    bg: appearance.background, // alias
+    accent: appearance.accent,
+    density: appearance.density,
+    sidebarDefault: appearance.sidebarDefault,
+    sidebar: appearance.sidebarDefault, // alias
     effectiveTheme,
     effectivePreset,
+    effectiveBackground: effectivePreset,
     setTheme,
+    setThemeMode,
     setPreset,
+    setBackground,
     setBg,
     setAccent,
     setDensity,
     setSidebar,
+    setSidebarDefault,
     updateAppearance,
+    loadUserPreferences,
+    resetToDefault,
+    togglePublicMode,
+    activeUserId,
+    setActiveUserId,
   };
 
   return (

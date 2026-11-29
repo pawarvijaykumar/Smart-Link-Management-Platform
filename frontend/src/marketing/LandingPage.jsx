@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
+import axios from "axios";
 import MarketingLayout from "./MarketingLayout";
 import BrowserMockup from "./components/BrowserMockup";
 import MiniShortener from "./components/MiniShortener";
@@ -20,9 +21,172 @@ import {
   ExternalLink,
   Zap,
   GitFork,
+  Activity,
 } from "lucide-react";
 
+function AnimatedNumber({ target = 0 }) {
+  const isEligibleForPlus = target >= 10;
+  const [displayValue, setDisplayValue] = useState(() => {
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return target;
+    }
+    return 0;
+  });
+
+  const [isFinished, setIsFinished] = useState(() => {
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return true;
+    }
+    return target <= 0;
+  });
+
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      setDisplayValue(target);
+      setIsFinished(true);
+      return;
+    }
+
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReducedMotion || target <= 0) {
+      setDisplayValue(target);
+      setIsFinished(true);
+      return;
+    }
+
+    setIsFinished(false);
+    const duration = 600; // ~600ms count-up
+    let startTimestamp = null;
+    let animId = null;
+
+    const step = (timestamp) => {
+      if (!startTimestamp) startTimestamp = timestamp;
+      const elapsed = timestamp - startTimestamp;
+      const progress = Math.min(elapsed / duration, 1);
+      const easeOut = 1 - Math.pow(1 - progress, 3);
+      const current = Math.round(easeOut * target);
+
+      setDisplayValue(current);
+
+      if (progress < 1) {
+        animId = requestAnimationFrame(step);
+      } else {
+        setIsFinished(true);
+      }
+    };
+
+    animId = requestAnimationFrame(step);
+    return () => {
+      if (animId) cancelAnimationFrame(animId);
+    };
+  }, [target]);
+
+  const showPlus = isEligibleForPlus && isFinished;
+
+  return (
+    <span style={{ display: "inline-flex", alignItems: "flex-start", justifyContent: "center" }}>
+      <span>{Number(displayValue).toLocaleString()}</span>
+      {showPlus && (
+        <span
+          style={{
+            fontSize: "0.7em",
+            lineHeight: 1,
+            color: "inherit",
+            fontWeight: "inherit",
+            marginLeft: "2px",
+          }}
+          aria-hidden="true"
+        >
+          +
+        </span>
+      )}
+    </span>
+  );
+}
+
+function StatSkeleton() {
+  return (
+    <div
+      className="mkt-stat-item"
+      style={{
+        minHeight: "130px",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+      aria-hidden="true"
+    >
+      <div
+        style={{
+          width: "90px",
+          height: "40px",
+          borderRadius: "8px",
+          background: "rgba(122, 74, 43, 0.12)",
+          marginBottom: "12px",
+          animation: "mkt-stat-pulse 1.5s ease-in-out infinite",
+        }}
+      />
+      <div
+        style={{
+          width: "130px",
+          height: "16px",
+          borderRadius: "4px",
+          background: "rgba(122, 74, 43, 0.08)",
+          marginBottom: "8px",
+          animation: "mkt-stat-pulse 1.5s ease-in-out infinite",
+        }}
+      />
+      <div
+        style={{
+          width: "180px",
+          height: "12px",
+          borderRadius: "4px",
+          background: "rgba(122, 74, 43, 0.05)",
+          animation: "mkt-stat-pulse 1.5s ease-in-out infinite",
+        }}
+      />
+    </div>
+  );
+}
+
 export default function LandingPage({ token, onNavigate }) {
+  const [stats, setStats] = useState(null);
+  const [loadingStats, setLoadingStats] = useState(true);
+
+  useEffect(() => {
+    let isMounted = true;
+    const fetchStats = async () => {
+      try {
+        const res = await axios
+          .get("/api/public/stats")
+          .catch(() => axios.get("http://localhost:5000/api/public/stats"));
+        if (isMounted && res?.data) {
+          setStats(res.data);
+        }
+      } catch (_) {
+        if (isMounted) {
+          setStats(null);
+        }
+      } finally {
+        if (isMounted) {
+          setLoadingStats(false);
+        }
+      }
+    };
+
+    fetchStats();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const hasValidStats =
+    Boolean(stats) &&
+    (Number(stats.linksCreated) > 0 ||
+      Number(stats.clicksTracked) > 0 ||
+      Number(stats.countriesReached) > 0);
+
   const handleNav = (path, e) => {
     if (e) e.preventDefault();
     if (onNavigate) {
@@ -96,35 +260,88 @@ export default function LandingPage({ token, onNavigate }) {
       {/* REST OF THE PAGE (Cream #faf7f2 background with faint dotted grid) */}
       <div className="mkt-cream-body">
         {/* 2. STATS / HIGHLIGHTS STRIP */}
-        <section className="mkt-stats-strip" aria-label="Platform highlights">
+        <section className="mkt-stats-strip" aria-label="Platform metrics and highlights">
+          <style>{`
+            @keyframes mkt-stat-pulse {
+              0%, 100% { opacity: 0.4; }
+              50% { opacity: 0.85; }
+            }
+          `}</style>
           <div className="mkt-container">
             <div className="mkt-stats-grid">
-              <div className="mkt-stat-item">
-                <h3 style={{ fontSize: "18px", fontWeight: "700", marginBottom: "8px" }}>
-                  Per-click analytics
-                </h3>
-                <p className="mkt-stat-label" style={{ margin: 0, lineHeight: 1.5 }}>
-                  Country, device, browser and referrer for every click.
-                </p>
-              </div>
+              {loadingStats ? (
+                <>
+                  <StatSkeleton />
+                  <StatSkeleton />
+                  <StatSkeleton />
+                </>
+              ) : hasValidStats ? (
+                <>
+                  <div className="mkt-stat-item">
+                    <div className="mkt-stat-number">
+                      <AnimatedNumber target={stats.linksCreated} />
+                    </div>
+                    <div className="mkt-stat-label">Short links created</div>
+                    <p style={{ margin: "8px 0 0", fontSize: "13px", color: "#6F5F4F", lineHeight: 1.45 }}>
+                      Country, device, browser and referrer for every click.
+                    </p>
+                  </div>
 
-              <div className="mkt-stat-item">
-                <h3 style={{ fontSize: "18px", fontWeight: "700", marginBottom: "8px" }}>
-                  QR codes
-                </h3>
-                <p className="mkt-stat-label" style={{ margin: 0, lineHeight: 1.5 }}>
-                  Generate a QR code for any short link and track scans.
-                </p>
-              </div>
+                  <div className="mkt-stat-item">
+                    <div className="mkt-stat-number">
+                      <AnimatedNumber target={stats.clicksTracked} />
+                    </div>
+                    <div className="mkt-stat-label">Clicks tracked</div>
+                    <p style={{ margin: "8px 0 0", fontSize: "13px", color: "#6F5F4F", lineHeight: 1.45 }}>
+                      Generate a QR code for any short link and track scans.
+                    </p>
+                  </div>
 
-              <div className="mkt-stat-item">
-                <h3 style={{ fontSize: "18px", fontWeight: "700", marginBottom: "8px" }}>
-                  Campaign tracking
-                </h3>
-                <p className="mkt-stat-label" style={{ margin: 0, lineHeight: 1.5 }}>
-                  Add UTM parameters and compare sources side by side.
-                </p>
-              </div>
+                  <div className="mkt-stat-item">
+                    <div className="mkt-stat-number">
+                      <AnimatedNumber target={stats.countriesReached} />
+                    </div>
+                    <div className="mkt-stat-label">Countries reached</div>
+                    {stats.topCountry && (
+                      <div style={{ fontSize: "12px", fontWeight: "600", color: "#7A4A2B", marginTop: "4px" }}>
+                        Most clicks from {stats.topCountry}
+                      </div>
+                    )}
+                    <p style={{ margin: "8px 0 0", fontSize: "13px", color: "#6F5F4F", lineHeight: 1.45 }}>
+                      Add UTM parameters and compare sources side by side.
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="mkt-stat-item">
+                    <h3 style={{ fontSize: "18px", fontWeight: "700", marginBottom: "8px" }}>
+                      Per-click analytics
+                    </h3>
+                    <p className="mkt-stat-label" style={{ margin: 0, lineHeight: 1.5 }}>
+                      Country, device, browser and referrer for every click.
+                    </p>
+                  </div>
+
+                  <div className="mkt-stat-item">
+                    <h3 style={{ fontSize: "18px", fontWeight: "700", marginBottom: "8px" }}>
+                      QR codes
+                    </h3>
+                    <p className="mkt-stat-label" style={{ margin: 0, lineHeight: 1.5 }}>
+                      Generate a QR code for any short link and track scans.
+                    </p>
+                  </div>
+
+                  <div className="mkt-stat-item">
+                    <h3 style={{ fontSize: "18px", fontWeight: "700", marginBottom: "8px" }}>
+                      Campaign tracking
+                    </h3>
+                    <p className="mkt-stat-label" style={{ margin: 0, lineHeight: 1.5 }}>
+                      Add UTM parameters and compare sources side by side.
+                    </p>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </section>
@@ -135,11 +352,11 @@ export default function LandingPage({ token, onNavigate }) {
           <div className="mkt-section-header">
             <div className="mkt-section-tag">Core Platform</div>
             <h2 id="features-title" className="mkt-section-title">
-              Built for precision, engineered for scale
+              Built to show where your clicks come from
             </h2>
             <p className="mkt-section-subtitle">
-              Replace fragile generic shorteners with a robust platform that provides full
-              visibility into visitor intent and conversion journeys.
+              Every short link records the country, device, browser and source of each
+              click, so you can see what is working.
             </p>
           </div>
 
@@ -321,10 +538,11 @@ export default function LandingPage({ token, onNavigate }) {
           <div className="mkt-section-header">
             <div className="mkt-section-tag">Capabilities</div>
             <h2 id="grid-title" className="mkt-section-title">
-              Everything required to manage links at scale
+              What you can do with SmartLink
             </h2>
             <p className="mkt-section-subtitle">
-              Engineered with modern frontend components, solid design tokens, and real-time backend intelligence.
+              Create short links, share QR codes, tag campaigns with UTM parameters and
+              read the results in one dashboard.
             </p>
           </div>
 
@@ -392,6 +610,17 @@ export default function LandingPage({ token, onNavigate }) {
               <h4>A/B link testing</h4>
               <p>
                 Send half of your visitors to one destination and half to another, then compare clicks side by side.
+              </p>
+            </div>
+
+            {/* Card 7 */}
+            <div className="mkt-grid-card">
+              <div className="mkt-card-icon">
+                <Activity size={18} />
+              </div>
+              <h4>Activity patterns</h4>
+              <p>
+                See your best day of the week, the hour when most clicks arrive, and a yearly calendar of click activity.
               </p>
             </div>
           </div>

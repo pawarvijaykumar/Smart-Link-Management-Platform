@@ -11,27 +11,61 @@
     <script>
       (function() {
         try {
-          var raw = localStorage.getItem('smartlink.appearance') || localStorage.getItem('smartlink-appearance');
-          var p = raw ? JSON.parse(raw) : {};
-          var t = p.theme || 'light';
-          var effTheme = t === 'system'
-            ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-            : (t === 'dark' ? 'dark' : 'light');
+          // Remove old global keys if present
+          localStorage.removeItem('smartlink.appearance');
+          localStorage.removeItem('smartlink-appearance');
+          localStorage.removeItem('smartlink_sidebar_collapsed');
 
-          var preset = p.preset || p.bg || (effTheme === 'dark' ? 'espresso' : 'cream');
-          // Invalidate incompatible presets per theme mode
-          if (effTheme === 'dark' && (preset === 'cream' || preset === 'paper' || preset === 'sand' || preset === 'stone' || preset === 'warm' || preset === 'slate' || preset === 'midnight' || preset === 'graphite' || preset === 'ink')) {
-            preset = 'espresso';
-          } else if (effTheme === 'light' && (preset === 'espresso' || preset === 'charcoal' || preset === 'slate' || preset === 'midnight' || preset === 'graphite' || preset === 'ink')) {
-            preset = 'cream';
+          var token = localStorage.getItem('token');
+          var userRaw = localStorage.getItem('user');
+          var p = null;
+
+          if (token && userRaw) {
+            try {
+              var user = JSON.parse(userRaw);
+              var userId = user._id || user.userId || user.id;
+              if (userId) {
+                var cached = localStorage.getItem('smartlink_appearance_' + userId);
+                if (cached) {
+                  p = JSON.parse(cached);
+                } else if (user.appearance) {
+                  p = user.appearance;
+                }
+              }
+            } catch (_) {}
           }
 
-          var accent = p.accent || 'brown';
-          if (accent === 'sand') accent = 'slate-blue';
-          if (accent === 'indigo' || accent === 'purple') accent = 'brown';
+          var effTheme = 'light';
+          var preset = 'cream';
+          var accent = 'brown';
+          var density = 'comfortable';
+          var sidebar = 'expanded';
 
-          var density = p.density === 'compact' ? 'compact' : 'comfortable';
-          var sidebar = p.sidebar === 'collapsed' ? 'collapsed' : 'expanded';
+          if (p) {
+            var t = p.themeMode || p.theme || 'light';
+            effTheme = t === 'system'
+              ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+              : (t === 'dark' ? 'dark' : 'light');
+
+            var rawBg = p.background || p.preset || p.bg;
+            if (effTheme === 'dark') {
+              preset = (rawBg === 'charcoal' || rawBg === 'espresso') ? rawBg : 'espresso';
+            } else {
+              preset = (rawBg === 'paper' || rawBg === 'sand' || rawBg === 'stone' || rawBg === 'cream') ? rawBg : 'cream';
+            }
+
+            var validAccents = ['brown', 'terracotta', 'olive', 'forest', 'amber', 'slate-blue'];
+            accent = validAccents.indexOf(p.accent) !== -1 ? p.accent : 'brown';
+            density = p.density === 'compact' ? 'compact' : 'comfortable';
+            sidebar = (p.sidebarDefault === 'collapsed' || p.sidebar === 'collapsed') ? 'collapsed' : 'expanded';
+          } else {
+            // Logged-out state: check smartlink_public_mode (default: light)
+            var publicMode = localStorage.getItem('smartlink_public_mode');
+            if (publicMode === 'dark') {
+              effTheme = 'dark';
+              preset = 'espresso';
+            }
+          }
 
           var d = document.documentElement;
           d.setAttribute('data-theme', effTheme);
@@ -42,10 +76,8 @@
 
           if (sidebar === 'collapsed') {
             d.classList.add('sidebar-default-collapsed');
-            try { localStorage.setItem('smartlink_sidebar_collapsed', 'true'); } catch(_) {}
           } else {
             d.classList.remove('sidebar-default-collapsed');
-            try { localStorage.setItem('smartlink_sidebar_collapsed', 'false'); } catch(_) {}
           }
         } catch (e) {}
       })();

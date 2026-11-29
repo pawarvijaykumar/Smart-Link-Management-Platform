@@ -1,4 +1,9 @@
-import { User } from "../models/user.model.js";
+import {
+  User,
+  DEFAULT_APPEARANCE,
+  ALLOWED_APPEARANCE_VALUES,
+  normalizeUserAppearance,
+} from "../models/user.model.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 // CHANGE: Added password recovery — 2026-10-20
@@ -58,6 +63,7 @@ const createUser = async (req, res) => {
 
     const userResponse = user.toObject();
     delete userResponse.password;
+    userResponse.appearance = normalizeUserAppearance(user.appearance);
 
     return res.status(201).json({
       success: true,
@@ -123,7 +129,7 @@ const updateUser = async (req, res) => {
     }
 
     if (appearance && typeof appearance === "object") {
-      updateData.appearance = appearance;
+      updateData.appearance = normalizeUserAppearance(appearance);
     }
 
     const user = await User.findByIdAndUpdate(
@@ -287,6 +293,7 @@ console.log("USERS IN DB:", await User.find({}, { email: 1, username: 1 }).lean(
 
     const userResponse = user.toObject();
     delete userResponse.password;
+    userResponse.appearance = normalizeUserAppearance(user.appearance);
     delete userResponse.refreshTokens;
     delete userResponse.resetPasswordToken;
     delete userResponse.resetPasswordExpires;
@@ -410,6 +417,7 @@ const googleLoginUser = async (req, res) => {
 
     const userResponse = user.toObject();
     delete userResponse.password;
+    userResponse.appearance = normalizeUserAppearance(user.appearance);
     delete userResponse.refreshTokens;
     delete userResponse.resetPasswordToken;
     delete userResponse.resetPasswordExpires;
@@ -514,6 +522,7 @@ const refreshToken = async (req, res) => {
     delete userResponse.refreshTokens;
     delete userResponse.resetPasswordToken;
     delete userResponse.resetPasswordExpires;
+    userResponse.appearance = normalizeUserAppearance(updatedUser.appearance);
 
     return res.status(200).json({
       success: true,
@@ -569,6 +578,8 @@ const getMyProfile = async (req, res) => {
         message: "User not found"
       });
     }
+
+    user.appearance = normalizeUserAppearance(user.appearance);
 
     res.status(200).json({
       success: true,
@@ -770,6 +781,133 @@ const changePassword = async (req, res) => {
   }
 };
 
+const getUserPreferences = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.userId).select("appearance");
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    const preferences = normalizeUserAppearance(user.appearance);
+    return res.status(200).json({
+      success: true,
+      preferences,
+      appearance: preferences,
+    });
+  } catch (error) {
+    console.error("Get user preferences error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch preferences",
+    });
+  }
+};
+
+const updateUserPreferences = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.userId);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    const input = req.body?.preferences || req.body?.appearance || req.body;
+    if (!input || typeof input !== "object") {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid request payload",
+      });
+    }
+
+    const current = normalizeUserAppearance(user.appearance);
+    const updates = {};
+
+    const themeMode = input.themeMode !== undefined ? input.themeMode : input.theme;
+    const background =
+      input.background !== undefined
+        ? input.background
+        : input.preset !== undefined
+        ? input.preset
+        : input.bg;
+    const accent = input.accent;
+    const density = input.density;
+    const sidebarDefault =
+      input.sidebarDefault !== undefined ? input.sidebarDefault : input.sidebar;
+
+    if (themeMode !== undefined) {
+      if (!ALLOWED_APPEARANCE_VALUES.themeMode.includes(themeMode)) {
+        return res.status(400).json({
+          success: false,
+          message: `Invalid themeMode value: "${themeMode}". Allowed values: ${ALLOWED_APPEARANCE_VALUES.themeMode.join(", ")}`,
+        });
+      }
+      updates.themeMode = themeMode;
+    }
+
+    if (background !== undefined) {
+      if (!ALLOWED_APPEARANCE_VALUES.background.includes(background)) {
+        return res.status(400).json({
+          success: false,
+          message: `Invalid background value: "${background}". Allowed values: ${ALLOWED_APPEARANCE_VALUES.background.join(", ")}`,
+        });
+      }
+      updates.background = background;
+    }
+
+    if (accent !== undefined) {
+      if (!ALLOWED_APPEARANCE_VALUES.accent.includes(accent)) {
+        return res.status(400).json({
+          success: false,
+          message: `Invalid accent value: "${accent}". Allowed values: ${ALLOWED_APPEARANCE_VALUES.accent.join(", ")}`,
+        });
+      }
+      updates.accent = accent;
+    }
+
+    if (density !== undefined) {
+      if (!ALLOWED_APPEARANCE_VALUES.density.includes(density)) {
+        return res.status(400).json({
+          success: false,
+          message: `Invalid density value: "${density}". Allowed values: ${ALLOWED_APPEARANCE_VALUES.density.join(", ")}`,
+        });
+      }
+      updates.density = density;
+    }
+
+    if (sidebarDefault !== undefined) {
+      if (!ALLOWED_APPEARANCE_VALUES.sidebarDefault.includes(sidebarDefault)) {
+        return res.status(400).json({
+          success: false,
+          message: `Invalid sidebarDefault value: "${sidebarDefault}". Allowed values: ${ALLOWED_APPEARANCE_VALUES.sidebarDefault.join(", ")}`,
+        });
+      }
+      updates.sidebarDefault = sidebarDefault;
+    }
+
+    const merged = { ...current, ...updates };
+    user.appearance = merged;
+    await user.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Preferences updated successfully",
+      preferences: merged,
+      appearance: merged,
+    });
+  } catch (error) {
+    console.error("Update user preferences error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to update preferences",
+    });
+  }
+};
+
 export {
   createUser,
   getUsers,
@@ -784,6 +922,8 @@ export {
   // CHANGE: Added persistent session refresh tokens — 2026-10-21
   refreshToken,
   logoutUser,
+  getUserPreferences,
+  updateUserPreferences,
 };
 
 

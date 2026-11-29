@@ -9,8 +9,9 @@ import AppearanceContext, {
   normalizeAppearance,
   resolveEffectiveTheme,
   resolveEffectivePreset,
-  STORAGE_KEY,
-  LEGACY_STORAGE_KEY,
+  applyAppearanceToDom,
+  getUserAppearanceKey,
+  PUBLIC_MODE_KEY,
 } from "./AppearanceContext";
 
 export {
@@ -25,8 +26,9 @@ export {
   normalizeAppearance,
   resolveEffectiveTheme,
   resolveEffectivePreset,
-  STORAGE_KEY,
-  LEGACY_STORAGE_KEY,
+  applyAppearanceToDom,
+  getUserAppearanceKey,
+  PUBLIC_MODE_KEY,
 };
 
 export default AppearanceContext;

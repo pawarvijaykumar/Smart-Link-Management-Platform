@@ -3182,7 +3182,26 @@ function App() {
   const [authError, setAuthError] = useState("");
   const [isInitializing, setIsInitializing] = useState(true);
 
-  const { theme, setTheme, effectiveTheme, sidebar: defaultSidebar } = useTheme();
+  const {
+    theme,
+    setTheme,
+    effectiveTheme,
+    sidebar: defaultSidebar,
+    loadUserPreferences,
+    resetToDefault,
+  } = useTheme();
+
+  // Load preferences for active user on initial load
+  useEffect(() => {
+    if (token && user) {
+      const uid = user._id || user.userId || user.id;
+      if (uid && loadUserPreferences) {
+        loadUserPreferences(uid, token, user.appearance);
+      }
+    } else if (!token && resetToDefault) {
+      resetToDefault();
+    }
+  }, []);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [links, setLinks] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -3465,6 +3484,10 @@ function App() {
         campaignAbortControllerRef.current.abort();
       }
       localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      if (resetToDefault) {
+        resetToDefault();
+      }
       setToken("");
       setUser(null);
       setLinks([]);
@@ -3648,6 +3671,10 @@ function App() {
         campaignAbortControllerRef.current.abort();
       }
       localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      if (resetToDefault) {
+        resetToDefault();
+      }
       setToken("");
       setUser(null);
       setLinks([]);
@@ -3698,6 +3725,10 @@ function App() {
       try {
         localStorage.setItem("user", JSON.stringify(userData));
       } catch (_) {}
+      const uid = userData._id || userData.userId || userData.id;
+      if (uid && loadUserPreferences) {
+        loadUserPreferences(uid, newToken, userData.appearance);
+      }
     }
     setAuthError("");
     setError("");
@@ -3728,6 +3759,10 @@ function App() {
           setToken(newToken);
           if (refreshRes.user) {
             setUser(refreshRes.user);
+            const uid = refreshRes.user._id || refreshRes.user.userId || refreshRes.user.id;
+            if (uid && loadUserPreferences) {
+              loadUserPreferences(uid, newToken, refreshRes.user.appearance);
+            }
           }
           localStorage.setItem("token", newToken);
           setIsInitializing(false);
@@ -3745,6 +3780,10 @@ function App() {
             if (isMounted && profileRes.data?.user) {
               setToken(cachedToken);
               setUser(profileRes.data.user);
+              const uid = profileRes.data.user._id || profileRes.data.user.userId || profileRes.data.user.id;
+              if (uid && loadUserPreferences) {
+                loadUserPreferences(uid, cachedToken, profileRes.data.user.appearance);
+              }
               setIsInitializing(false);
               return;
             }
@@ -3757,6 +3796,9 @@ function App() {
       if (isMounted) {
         setToken("");
         setUser(null);
+        if (resetToDefault) {
+          resetToDefault();
+        }
         setIsInitializing(false);
       }
     };

@@ -32,13 +32,6 @@ import "./SettingsView.css";
 // Constants & Configuration
 // -----------------------------------------------------------------------------
 
-const NOTIFICATIONS_STORAGE_KEY = "smartlink-notification-settings";
-
-const DEFAULT_NOTIFICATIONS = {
-  linkExpiry: true,
-  clickSpike: true,
-  linkDown: false,
-};
 
 // -----------------------------------------------------------------------------
 // Helper: Format IST Date
@@ -120,15 +113,6 @@ export default function SettingsView({
     }
   }, [activeTab]);
 
-  // Notifications State
-  const [notifications, setNotifications] = useState(() => {
-    try {
-      const stored = localStorage.getItem(NOTIFICATIONS_STORAGE_KEY);
-      return stored ? JSON.parse(stored) : DEFAULT_NOTIFICATIONS;
-    } catch (_) {
-      return DEFAULT_NOTIFICATIONS;
-    }
-  });
 
   // Danger Zone / Delete Account State
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -297,18 +281,6 @@ export default function SettingsView({
     } finally {
       setRevokingSessionId(null);
     }
-  };
-
-  // ---------------------------------------------------------------------------
-  // Handlers: Notifications
-  // ---------------------------------------------------------------------------
-  const handleToggleNotification = (key) => {
-    const updated = { ...notifications, [key]: !notifications[key] };
-    setNotifications(updated);
-    try {
-      localStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(updated));
-    } catch (_) {}
-    showToast("Notification preferences updated");
   };
 
   // ---------------------------------------------------------------------------
@@ -892,85 +864,14 @@ export default function SettingsView({
               <div className="settings-section-header">
                 <h2 className="settings-section-title">Notification preferences</h2>
                 <p className="settings-section-desc">
-                  Choose which alerts and platform notifications you want to receive.
+                  Notification preferences will appear here when alerts are available.
                 </p>
               </div>
 
-              <div className="notification-toggles-list">
-                {/* Toggle 1: Link Expiry */}
-                <div
-                  className="notification-toggle-item"
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => handleToggleNotification("linkExpiry")}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      handleToggleNotification("linkExpiry");
-                    }
-                  }}
-                  aria-pressed={Boolean(notifications.linkExpiry)}
-                >
-                  <div className="toggle-item-text">
-                    <span className="toggle-title">Link expiry notifications</span>
-                    <span className="toggle-desc">
-                      Notify me when a short link is approaching its expiration date or maximum clicks limit.
-                    </span>
-                  </div>
-                  <div className={`switch-track ${notifications.linkExpiry ? "on" : ""}`}>
-                    <div className="switch-thumb" />
-                  </div>
-                </div>
-
-                {/* Toggle 2: Click Spike */}
-                <div
-                  className="notification-toggle-item"
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => handleToggleNotification("clickSpike")}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      handleToggleNotification("clickSpike");
-                    }
-                  }}
-                  aria-pressed={Boolean(notifications.clickSpike)}
-                >
-                  <div className="toggle-item-text">
-                    <span className="toggle-title">Click spike detection</span>
-                    <span className="toggle-desc">
-                      Alert me when sudden traffic velocity surges or anomaly patterns are detected.
-                    </span>
-                  </div>
-                  <div className={`switch-track ${notifications.clickSpike ? "on" : ""}`}>
-                    <div className="switch-thumb" />
-                  </div>
-                </div>
-
-                {/* Toggle 3: Link Down */}
-                <div
-                  className="notification-toggle-item"
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => handleToggleNotification("linkDown")}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      handleToggleNotification("linkDown");
-                    }
-                  }}
-                  aria-pressed={Boolean(notifications.linkDown)}
-                >
-                  <div className="toggle-item-text">
-                    <span className="toggle-title">Link downtime alerts</span>
-                    <span className="toggle-desc">
-                      Send an alert if destination server endpoints return HTTP 5xx errors or connection timeouts.
-                    </span>
-                  </div>
-                  <div className={`switch-track ${notifications.linkDown ? "on" : ""}`}>
-                    <div className="switch-thumb" />
-                  </div>
-                </div>
+              <div style={{ padding: "8px 0" }}>
+                <p style={{ margin: 0, fontSize: "13.5px", color: "var(--text-muted)", lineHeight: 1.5 }}>
+                  Email and in-app alerts are coming soon.
+                </p>
               </div>
             </div>
           )}

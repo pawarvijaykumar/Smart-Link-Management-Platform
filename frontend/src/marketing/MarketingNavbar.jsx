@@ -5,7 +5,7 @@ import { useTheme } from "../context/ThemeContext";
 export default function MarketingNavbar({ token, currentPath = "/", onNavigate }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
-  const { effectiveTheme, setTheme } = useTheme();
+  const { effectiveTheme, setTheme, togglePublicMode } = useTheme();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -44,7 +44,11 @@ export default function MarketingNavbar({ token, currentPath = "/", onNavigate }
   };
 
   const toggleTheme = () => {
-    setTheme(effectiveTheme === "dark" ? "light" : "dark");
+    if (!token && togglePublicMode) {
+      togglePublicMode();
+    } else {
+      setTheme(effectiveTheme === "dark" ? "light" : "dark");
+    }
   };
 
   const isHeroState = currentPath === "/" && !isScrolled;
