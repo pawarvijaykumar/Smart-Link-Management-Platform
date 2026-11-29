@@ -21,49 +21,44 @@
 .overview-breakdown-container {
   width: 100%;
   margin: 0 0 20px 0;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-/* =============================================================================
-   Row 1: 3 Equal Columns (Device, Browser, OS), align-items: stretch
-   Cards have the same height, footers line up at bottom
-   ============================================================================= */
-.breakdown-row-1 {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 16px;
-  width: 100%;
   align-items: stretch;
 }
 
-.breakdown-row-1 .breakdown-card {
-  height: 100%;
-  align-self: stretch;
+/* Desktop (> 1100px) Column Spans */
+.breakdown-card-device {
+  grid-column: span 2;
+  order: 1;
 }
 
-/* =============================================================================
-   Row 2: 2 Equal Columns 50% / 50% (Top countries & Traffic source performance)
-   align-items: stretch so both cards have the exact same height, footers line up
-   ============================================================================= */
-.breakdown-row-2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  width: 100%;
-  align-items: stretch;
+.breakdown-card-browser {
+  grid-column: span 2;
+  order: 2;
 }
 
-.breakdown-row-2 .breakdown-card {
-  height: 100%;
-  align-self: stretch;
+.breakdown-card-os {
+  grid-column: span 2;
+  order: 3;
+}
+
+.breakdown-card-traffic {
+  grid-column: span 3;
+  order: 4;
+}
+
+.breakdown-card-countries {
+  grid-column: span 3;
+  order: 5;
 }
 
 /* Base Card Style */
 .breakdown-card {
   display: flex;
   flex-direction: column;
+  height: 100%;
+  align-self: stretch;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg, 14px);
@@ -517,23 +512,46 @@
 
 /* =============================================================================
    Responsive Breakpoints:
-   Tablet (below 1100px): Row 1 is 2 cols, Row 2 is 1 col
-   Mobile (below 700px): Row 1 is 1 col, Row 2 is 1 col
+   Between 640px and 1100px: 2-column grid
+   Order: Device (1), Browser (2), OS (3), Top countries (4) -> 2x2 block
+   Traffic source performance (5) -> full-width card below (span 2)
+   Under 640px: 1-column grid with explicit order
    ============================================================================= */
-@media (max-width: 1100px) {
-  .breakdown-row-1 {
+@media (min-width: 640px) and (max-width: 1100px) {
+  .overview-breakdown-container {
     grid-template-columns: repeat(2, 1fr);
     gap: 16px;
+    align-items: stretch;
   }
 
-  .breakdown-row-2 {
-    grid-template-columns: 1fr;
-    gap: 16px;
+  .breakdown-card-device {
+    order: 1;
+    grid-column: span 1;
+    height: 100%;
   }
 
-  .breakdown-row-2 .breakdown-card {
+  .breakdown-card-browser {
+    order: 2;
+    grid-column: span 1;
+    height: 100%;
+  }
+
+  .breakdown-card-os {
+    order: 3;
+    grid-column: span 1;
+    height: 100%;
+  }
+
+  .breakdown-card-countries {
+    order: 4;
+    grid-column: span 1;
+    height: 100%;
+  }
+
+  .breakdown-card-traffic {
+    order: 5;
+    grid-column: span 2;
     height: auto;
-    align-self: start;
   }
 
   .traffic-summary-inline {
@@ -542,21 +560,40 @@
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 639.98px) {
   .overview-breakdown-container {
-    gap: 14px;
-  }
-
-  .breakdown-row-1,
-  .breakdown-row-2 {
     grid-template-columns: 1fr;
     gap: 14px;
   }
 
-  .breakdown-row-1 .breakdown-card,
-  .breakdown-row-2 .breakdown-card {
+  .breakdown-card-device {
+    order: 1;
+    grid-column: span 1;
     height: auto;
-    align-self: start;
+  }
+
+  .breakdown-card-browser {
+    order: 2;
+    grid-column: span 1;
+    height: auto;
+  }
+
+  .breakdown-card-os {
+    order: 3;
+    grid-column: span 1;
+    height: auto;
+  }
+
+  .breakdown-card-countries {
+    order: 4;
+    grid-column: span 1;
+    height: auto;
+  }
+
+  .breakdown-card-traffic {
+    order: 5;
+    grid-column: span 1;
+    height: auto;
   }
 
   .breakdown-card-header,
@@ -573,6 +610,8 @@
 
   .traffic-summary-inline {
     font-size: 11px;
+    flex-wrap: wrap;
+    gap: 6px 8px;
   }
 
   .country-summary-strip {

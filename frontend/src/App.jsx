@@ -3422,6 +3422,9 @@ function App() {
     }
   }, [defaultSidebar]);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const mobileMenuButtonRef = useRef(null);
+  const sidebarDrawerRef = useRef(null);
+  const wasMobileMenuOpenRef = useRef(false);
 
   const toggleSidebarCollapsed = useCallback(() => {
     setIsSidebarCollapsed((prev) => {
@@ -3433,17 +3436,85 @@ function App() {
     });
   }, []);
 
-  // Auto-collapse sidebar below 1100px screen width
+  // Auto-collapse sidebar below 1100px screen width and close mobile menu if screen widened
   useEffect(() => {
     const handleResize = () => {
       if (window.innerWidth < 1100) {
         setIsSidebarCollapsed(true);
+      }
+      if (window.innerWidth > 900) {
+        setIsMobileMenuOpen(false);
       }
     };
     handleResize();
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
+
+  // Mobile drawer: body scroll lock, Esc key close, focus trap, and return focus to hamburger button on close
+  useEffect(() => {
+    if (isMobileMenuOpen) {
+      wasMobileMenuOpenRef.current = true;
+      const originalOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+
+      const sidebarEl = sidebarDrawerRef.current;
+      const getFocusableElements = () => {
+        if (!sidebarEl) return [];
+        return Array.from(
+          sidebarEl.querySelectorAll(
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter((el) => el.offsetParent !== null);
+      };
+
+      // Set focus to the first focusable element inside the drawer
+      const focusables = getFocusableElements();
+      if (focusables.length > 0) {
+        focusables[0].focus();
+      }
+
+      const handleKeyDown = (e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          setIsMobileMenuOpen(false);
+          return;
+        }
+
+        if (e.key === "Tab") {
+          const elements = getFocusableElements();
+          if (elements.length === 0) {
+            e.preventDefault();
+            return;
+          }
+          const first = elements[0];
+          const last = elements[elements.length - 1];
+
+          if (e.shiftKey) {
+            if (document.activeElement === first || !sidebarEl.contains(document.activeElement)) {
+              e.preventDefault();
+              last.focus();
+            }
+          } else {
+            if (document.activeElement === last || !sidebarEl.contains(document.activeElement)) {
+              e.preventDefault();
+              first.focus();
+            }
+          }
+        }
+      };
+
+      window.addEventListener("keydown", handleKeyDown);
+
+      return () => {
+        document.body.style.overflow = originalOverflow;
+        window.removeEventListener("keydown", handleKeyDown);
+      };
+    } else if (wasMobileMenuOpenRef.current) {
+      wasMobileMenuOpenRef.current = false;
+      mobileMenuButtonRef.current?.focus();
+    }
+  }, [isMobileMenuOpen]);
   const [campaignAnalytics, setCampaignAnalytics] = useState(null);
   const [campaignLoading, setCampaignLoading] = useState(false);
   const [campaignError, setCampaignError] = useState("");
@@ -4888,7 +4959,12 @@ function App() {
       )}
 
       {/* Redesigned Modern Sidebar */}
-      <aside className={`sidebar ${isSidebarCollapsed ? "collapsed" : ""} ${isMobileMenuOpen ? "mobile-open" : ""}`}>
+      <aside
+        ref={sidebarDrawerRef}
+        id="main-sidebar-drawer"
+        className={`sidebar ${isSidebarCollapsed && !isMobileMenuOpen ? "collapsed" : ""} ${isMobileMenuOpen ? "mobile-open" : ""}`}
+        aria-label="Main Navigation"
+      >
         {/* Brand & Logo Header */}
         <div className="sidebar-logo">
           <div className="logo-badge" aria-hidden="true">
@@ -5193,15 +5269,15 @@ function App() {
                 setIsMobileMenuOpen(false);
                 navigateTo("/feedback");
               }}
-              title={isSidebarCollapsed ? "Feedback" : undefined}
-              data-tooltip="Feedback"
-              aria-label="Feedback"
+              title={isSidebarCollapsed ? "Send feedback" : undefined}
+              data-tooltip="Send feedback"
+              aria-label="Send feedback"
             >
               <span className="nav-item-icon feedback-nav-icon-wrap">
                 <MessageSquare size={18} />
                 {hasUnreadFeedback && <span className="feedback-nav-dot" />}
               </span>
-              <span className="nav-item-text">Feedback</span>
+              <span className="nav-item-text">Send feedback</span>
               {hasUnreadFeedback && !isSidebarCollapsed && (
                 <span className="feedback-nav-badge-dot" />
               )}
@@ -5217,14 +5293,14 @@ function App() {
                   setIsMobileMenuOpen(false);
                   navigateTo("/admin/feedback");
                 }}
-                title={isSidebarCollapsed ? "Feedback inbox" : undefined}
-                data-tooltip="Feedback inbox"
-                aria-label="Feedback inbox"
+                title={isSidebarCollapsed ? "Inbox (admin)" : undefined}
+                data-tooltip="Inbox (admin)"
+                aria-label="Inbox (admin)"
               >
                 <span className="nav-item-icon">
                   <MessageSquareText size={18} />
                 </span>
-                <span className="nav-item-text">Feedback inbox</span>
+                <span className="nav-item-text">Inbox (admin)</span>
               </button>
             )}
           </nav>
@@ -5234,7 +5310,7 @@ function App() {
 
         {/* Enhanced Solid Sidebar Bottom Block */}
         <SidebarBottom
-          isCollapsed={isSidebarCollapsed}
+          isCollapsed={isSidebarCollapsed && !isMobileMenuOpen}
           totalLinks={dashboardAnalytics?.totalLinks ?? links.length}
           totalClicks={
             dashboardAnalytics?.totalClicks ??
@@ -5252,11 +5328,14 @@ function App() {
         <header className="topbar">
           <div className="topbar-left-group">
             <button
+              ref={mobileMenuButtonRef}
               type="button"
               className="btn-mobile-menu-toggle mobile-only"
-              onClick={() => setIsMobileMenuOpen(true)}
-              aria-label="Open navigation menu"
-              title="Open menu"
+              onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+              aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="main-sidebar-drawer"
+              title={isMobileMenuOpen ? "Close menu" : "Open menu"}
             >
               <Menu size={20} />
             </button>

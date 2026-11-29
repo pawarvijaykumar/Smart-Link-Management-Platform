@@ -1,0 +1,176 @@
+/* =============================================================================
+   Button.css — Shared Button Component Design System
+   Strictly: 8px radius, 14px/500 font, 14px horizontal padding, 120ms transition.
+   Zero glass, zero glow, zero gradients, zero heavy shadows, zero pill shapes.
+   ============================================================================= */
+
+.btn-base {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  padding: 0 14px;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  text-decoration: none;
+  box-shadow: none;
+  background-image: none;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, opacity 120ms ease;
+  box-sizing: border-box;
+}
+
+/* 1. Sizes */
+.btn--sm {
+  height: 32px;
+  min-height: 32px;
+  font-size: 13.5px;
+}
+
+.btn--md {
+  height: 36px;
+  min-height: 36px;
+}
+
+.btn--lg {
+  height: 44px;
+  min-height: 44px;
+  font-size: 14.5px;
+}
+
+/* 2. Variants */
+
+/* Primary */
+.btn--primary {
+  background: var(--accent, #7c4a2b);
+  color: #ffffff;
+  border: 1px solid transparent;
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent, #7c4a2b) 88%, #000000);
+  border-color: transparent;
+}
+
+.btn--primary:active:not(:disabled) {
+  background: color-mix(in srgb, var(--accent, #7c4a2b) 82%, #000000);
+}
+
+/* Secondary */
+.btn--secondary {
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border, #e8dfd3);
+  color: var(--text, #231a12);
+}
+
+.btn--secondary:hover:not(:disabled) {
+  background: var(--surface-2, #f3ede4);
+  border-color: var(--border, #e8dfd3);
+  color: var(--text, #231a12);
+}
+
+.btn--secondary:active:not(:disabled) {
+  background: color-mix(in srgb, var(--surface-2, #f3ede4) 92%, var(--text, #231a12));
+}
+
+/* Ghost */
+.btn--ghost {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text, #231a12);
+}
+
+.btn--ghost:hover:not(:disabled) {
+  background: var(--surface-2, #f3ede4);
+  border-color: transparent;
+  color: var(--text, #231a12);
+}
+
+.btn--ghost:active:not(:disabled) {
+  background: color-mix(in srgb, var(--surface-2, #f3ede4) 92%, var(--text, #231a12));
+}
+
+/* Danger */
+.btn--danger {
+  background: var(--danger, #dc2626);
+  color: #ffffff;
+  border: 1px solid transparent;
+}
+
+.btn--danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger, #dc2626) 88%, #000000);
+  border-color: transparent;
+}
+
+.btn--danger:active:not(:disabled) {
+  background: color-mix(in srgb, var(--danger, #dc2626) 82%, #000000);
+}
+
+/* 3. States: Focus Ring & Disabled */
+.btn-base:focus-visible {
+  outline: 2px solid var(--accent, #7c4a2b);
+  outline-offset: 2px;
+}
+
+.btn-base:disabled,
+.btn-base[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* 4. Icon-Only Buttons: 36px square */
+.btn--icon-only {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.btn--icon-only.btn--sm {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+}
+
+.btn--icon-only.btn--lg {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+}
+
+/* 5. Loading State & Spinner */
+.btn--loading {
+  cursor: wait;
+}
+
+.btn-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: btn-spin 0.6s linear infinite;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+@keyframes btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.btn-icon,
+.btn-icon-right {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}

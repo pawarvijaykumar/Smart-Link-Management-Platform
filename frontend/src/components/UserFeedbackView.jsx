@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useCallback } from "react";
 import axios from "axios";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import {
   MessageSquare,
   Send,
   Star,
-  Inbox,
   RefreshCw,
   AlertCircle,
   CheckCircle2,
@@ -14,9 +14,10 @@ import {
   Heart,
   Mail,
   ArrowRight,
-  Clock,
   Sparkles,
 } from "lucide-react";
+import Button from "./Button";
+import Badge from "./Badge";
 import "./UserFeedbackView.css";
 
 const API_BASE_URL =
@@ -26,23 +27,92 @@ const API_BASE_URL =
 
 const FEEDBACK_API_URL = `${API_BASE_URL}/api/feedback`;
 
-// Helper: Format IST Date
-function formatISTDate(dateStr) {
-  if (!dateStr) return "Just now";
+// Helper: Relative & Full Date Formatter ("Today, 12:48 am", full date in tooltip)
+function formatRowDate(dateStr) {
+  if (!dateStr) return { display: "Just now", full: "" };
   try {
     const d = new Date(dateStr);
-    return d.toLocaleString("en-IN", {
+    const now = new Date();
+
+    if (isNaN(d.getTime())) {
+      return { display: String(dateStr), full: String(dateStr) };
+    }
+
+    const full = d.toLocaleString("en-IN", {
       timeZone: "Asia/Kolkata",
       day: "numeric",
       month: "short",
       year: "numeric",
-      hour: "2-digit",
+      hour: "numeric",
       minute: "2-digit",
       hour12: true,
     });
+
+    const isToday =
+      d.getDate() === now.getDate() &&
+      d.getMonth() === now.getMonth() &&
+      d.getFullYear() === now.getFullYear();
+
+    const yesterday = new Date(now);
+    yesterday.setDate(now.getDate() - 1);
+    const isYesterday =
+      d.getDate() === yesterday.getDate() &&
+      d.getMonth() === yesterday.getMonth() &&
+      d.getFullYear() === yesterday.getFullYear();
+
+    const timeStr = d
+      .toLocaleTimeString("en-IN", {
+        timeZone: "Asia/Kolkata",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+      })
+      .toLowerCase();
+
+    if (isToday) {
+      return { display: `Today, ${timeStr}`, full };
+    }
+    if (isYesterday) {
+      return { display: `Yesterday, ${timeStr}`, full };
+    }
+
+    const dateFormatted = d.toLocaleDateString("en-IN", {
+      timeZone: "Asia/Kolkata",
+      day: "numeric",
+      month: "short",
+    });
+    return { display: `${dateFormatted}, ${timeStr}`, full };
   } catch (_) {
-    return dateStr;
+    return { display: String(dateStr), full: String(dateStr) };
   }
+}
+
+// Render plain type label: 13px/500 var(--text-muted) with 14px stroke icon
+function renderTypeLabel(cat) {
+  const s = String(cat || "idea").toLowerCase();
+  let Icon = Lightbulb;
+  let label = "Idea";
+
+  if (s === "bug") {
+    Icon = Bug;
+    label = "Bug";
+  } else if (s === "question") {
+    Icon = HelpCircle;
+    label = "Question";
+  } else if (s === "praise") {
+    Icon = Heart;
+    label = "Praise";
+  } else if (s !== "idea") {
+    Icon = MessageSquare;
+    label = cat;
+  }
+
+  return (
+    <div className="row-type-label">
+      <Icon size={14} strokeWidth={1.5} className="row-type-icon" aria-hidden="true" />
+      <span>{label}</span>
+    </div>
+  );
 }
 
 export default function UserFeedbackView({
@@ -52,10 +122,11 @@ export default function UserFeedbackView({
   onNavigate,
   onMarkSeen,
 }) {
-  const [activeTab, setActiveTab] = useState(initialTab); // "send" | "mine"
+  const [activeTab, setActiveTab] = useState(initialTab);
+  const shouldReduceMotion = useReducedMotion();
 
   // ---------------------------------------------------------------------------
-  // Tab 1: Send Feedback Form State
+  // Tab 1: Form State
   // ---------------------------------------------------------------------------
   const [category, setCategory] = useState("idea");
   const [rating, setRating] = useState(null);
@@ -68,14 +139,13 @@ export default function UserFeedbackView({
   const [submitSuccess, setSubmitSuccess] = useState(false);
 
   // ---------------------------------------------------------------------------
-  // Tab 2: My Feedback State
+  // Tab 2: Feedback History State
   // ---------------------------------------------------------------------------
   const [myFeedbackList, setMyFeedbackList] = useState([]);
   const [loadingMine, setLoadingMine] = useState(false);
   const [mineError, setMineError] = useState(null);
   const [hasUnread, setHasUnread] = useState(false);
 
-  // Fetch user's feedback list
   const fetchMyFeedback = useCallback(async () => {
     if (!token) return;
     setLoadingMine(true);
@@ -98,7 +168,6 @@ export default function UserFeedbackView({
     }
   }, [token]);
 
-  // Mark user's replies as seen
   const markSeen = useCallback(async () => {
     if (!token) return;
     try {
@@ -119,19 +188,16 @@ export default function UserFeedbackView({
     }
   }, [token, onMarkSeen]);
 
-  // Initial load of feedback history
   useEffect(() => {
     fetchMyFeedback();
   }, [fetchMyFeedback]);
 
-  // When switching to "mine" tab, automatically mark unread feedback as seen
   useEffect(() => {
     if (activeTab === "mine") {
       markSeen();
     }
   }, [activeTab, markSeen]);
 
-  // Handle Form Submit
   const handleSubmitFeedback = async (e) => {
     e.preventDefault();
     if (!token) {
@@ -154,7 +220,7 @@ export default function UserFeedbackView({
         rating: rating || null,
         contactEmail: contactEmail.trim() || null,
         page: window.location.pathname || "/feedback",
-        website: honeypot || undefined, // Honeypot field
+        website: honeypot || undefined,
       };
 
       const res = await axios.post(FEEDBACK_API_URL, payload, {
@@ -165,7 +231,6 @@ export default function UserFeedbackView({
         setSubmitSuccess(true);
         setMessage("");
         setRating(null);
-        // Refresh feedback history
         fetchMyFeedback();
       }
     } catch (err) {
@@ -179,94 +244,26 @@ export default function UserFeedbackView({
     }
   };
 
-  // Render category chip
-  const renderCategoryChip = (cat) => {
-    switch (cat) {
-      case "bug":
-        return (
-          <span className="user-feedback-chip user-feedback-chip--bug">
-            <Bug size={13} aria-hidden="true" />
-            <span>Bug</span>
-          </span>
-        );
-      case "idea":
-        return (
-          <span className="user-feedback-chip user-feedback-chip--idea">
-            <Lightbulb size={13} aria-hidden="true" />
-            <span>Idea</span>
-          </span>
-        );
-      case "question":
-        return (
-          <span className="user-feedback-chip user-feedback-chip--question">
-            <HelpCircle size={13} aria-hidden="true" />
-            <span>Question</span>
-          </span>
-        );
-      case "praise":
-        return (
-          <span className="user-feedback-chip user-feedback-chip--praise">
-            <Heart size={13} aria-hidden="true" />
-            <span>Praise</span>
-          </span>
-        );
-      default:
-        return (
-          <span className="user-feedback-chip">
-            <MessageSquare size={13} aria-hidden="true" />
-            <span>{cat}</span>
-          </span>
-        );
-    }
+  // Motion variants
+  const listContainerVariants = {
+    hidden: { opacity: shouldReduceMotion ? 1 : 0 },
+    show: {
+      opacity: 1,
+      transition: shouldReduceMotion
+        ? { duration: 0 }
+        : {
+            staggerChildren: 0.04, // 40ms stagger once
+          },
+    },
   };
 
-  // Render status chip
-  const renderStatusChip = (status) => {
-    switch (status) {
-      case "new":
-        return (
-          <span className="user-status-chip user-status-chip--new">
-            New
-          </span>
-        );
-      case "reviewing":
-        return (
-          <span className="user-status-chip user-status-chip--reviewing">
-            Reviewing
-          </span>
-        );
-      case "planned":
-        return (
-          <span className="user-status-chip user-status-chip--planned">
-            Planned
-          </span>
-        );
-      case "done":
-        return (
-          <span className="user-status-chip user-status-chip--done">
-            Done
-          </span>
-        );
-      default:
-        return <span className="user-status-chip">{status}</span>;
-    }
-  };
-
-  // Render Star Rating Display
-  const renderRatingStars = (ratingVal) => {
-    if (!ratingVal) return null;
-    return (
-      <div className="user-rating-stars-display" title={`${ratingVal} of 5 stars`}>
-        {[1, 2, 3, 4, 5].map((star) => (
-          <Star
-            key={star}
-            size={13}
-            className={`user-star-icon ${star <= ratingVal ? "filled" : ""}`}
-            aria-hidden="true"
-          />
-        ))}
-      </div>
-    );
+  const rowVariants = {
+    hidden: { opacity: shouldReduceMotion ? 1 : 0, y: shouldReduceMotion ? 0 : 4 },
+    show: {
+      opacity: 1,
+      y: 0,
+      transition: shouldReduceMotion ? { duration: 0 } : { duration: 0.2, ease: "easeOut" },
+    },
   };
 
   return (
@@ -276,7 +273,7 @@ export default function UserFeedbackView({
         <div>
           <div className="user-header-badge">
             <Sparkles size={12} aria-hidden="true" />
-            <span>Feedback</span>
+            <span>FEEDBACK</span>
           </div>
           <h1 className="user-feedback-title">Feedback & Suggestions</h1>
           <p className="user-feedback-subtitle">
@@ -286,46 +283,43 @@ export default function UserFeedbackView({
 
         {/* Tab Toggle Navigation */}
         <div className="user-feedback-tabs-nav" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "send"}
-            className={`user-feedback-tab-btn ${activeTab === "send" ? "active" : ""}`}
+          <Button
+            variant={activeTab === "send" ? "secondary" : "ghost"}
+            size="sm"
+            className={`feedback-tab-btn ${activeTab === "send" ? "active" : ""}`}
             onClick={() => {
               setActiveTab("send");
               setSubmitSuccess(false);
             }}
           >
-            <Send size={14} aria-hidden="true" />
-            <span>Send feedback</span>
-          </button>
+            Send feedback
+          </Button>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "mine"}
-            className={`user-feedback-tab-btn ${activeTab === "mine" ? "active" : ""}`}
+          <Button
+            variant={activeTab === "mine" ? "secondary" : "ghost"}
+            size="sm"
+            className={`feedback-tab-btn ${activeTab === "mine" ? "active" : ""}`}
             onClick={() => setActiveTab("mine")}
           >
-            <Inbox size={14} aria-hidden="true" />
             <span>My feedback</span>
             {hasUnread && (
               <span
                 className="user-feedback-tab-dot"
-                title="You have an unread reply or status update"
+                title="Unread reply or status update"
+                aria-hidden="true"
               />
             )}
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* 2. TAB 1: Send Feedback Form */}
       {activeTab === "send" && (
-        <div className="user-feedback-card">
+        <div className="user-feedback-form-card">
           {submitSuccess ? (
             <div className="user-feedback-success-card">
               <div className="user-success-icon-box">
-                <CheckCircle2 size={36} color="#7c4a2b" />
+                <CheckCircle2 size={32} color="var(--accent)" />
               </div>
               <h2 className="user-success-title">Thank you for your feedback!</h2>
               <p className="user-success-desc">
@@ -333,17 +327,17 @@ export default function UserFeedbackView({
                 carefully to guide future improvements.
               </p>
               <div className="user-success-actions">
-                <button
-                  type="button"
-                  className="user-btn-primary"
+                <Button
+                  variant="primary"
+                  size="md"
+                  iconRight={ArrowRight}
                   onClick={() => setActiveTab("mine")}
                 >
-                  <span>View in My feedback</span>
-                  <ArrowRight size={15} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className="user-btn-secondary"
+                  View in My feedback
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="md"
                   onClick={() => {
                     setSubmitSuccess(false);
                     setMessage("");
@@ -351,7 +345,7 @@ export default function UserFeedbackView({
                   }}
                 >
                   Send another message
-                </button>
+                </Button>
               </div>
             </div>
           ) : (
@@ -363,7 +357,7 @@ export default function UserFeedbackView({
                 </div>
               )}
 
-              {/* Category Picker */}
+              {/* Category Options */}
               <div className="user-form-group">
                 <label className="user-form-label">
                   What kind of feedback do you have?
@@ -374,7 +368,7 @@ export default function UserFeedbackView({
                     className={`user-category-option ${category === "idea" ? "selected" : ""}`}
                     onClick={() => setCategory("idea")}
                   >
-                    <Lightbulb size={18} className="user-cat-icon user-cat-icon--idea" />
+                    <Lightbulb size={17} className="user-cat-icon user-cat-icon--idea" />
                     <span className="user-cat-title">Feature Idea</span>
                     <span className="user-cat-desc">Suggest improvements or new tools</span>
                   </button>
@@ -384,7 +378,7 @@ export default function UserFeedbackView({
                     className={`user-category-option ${category === "bug" ? "selected" : ""}`}
                     onClick={() => setCategory("bug")}
                   >
-                    <Bug size={18} className="user-cat-icon user-cat-icon--bug" />
+                    <Bug size={17} className="user-cat-icon user-cat-icon--bug" />
                     <span className="user-cat-title">Bug Report</span>
                     <span className="user-cat-desc">Report an issue or unexpected behavior</span>
                   </button>
@@ -394,7 +388,7 @@ export default function UserFeedbackView({
                     className={`user-category-option ${category === "question" ? "selected" : ""}`}
                     onClick={() => setCategory("question")}
                   >
-                    <HelpCircle size={18} className="user-cat-icon user-cat-icon--question" />
+                    <HelpCircle size={17} className="user-cat-icon user-cat-icon--question" />
                     <span className="user-cat-title">Question</span>
                     <span className="user-cat-desc">Ask about using SmartLink</span>
                   </button>
@@ -404,7 +398,7 @@ export default function UserFeedbackView({
                     className={`user-category-option ${category === "praise" ? "selected" : ""}`}
                     onClick={() => setCategory("praise")}
                   >
-                    <Heart size={18} className="user-cat-icon user-cat-icon--praise" />
+                    <Heart size={17} className="user-cat-icon user-cat-icon--praise" />
                     <span className="user-cat-title">Praise</span>
                     <span className="user-cat-desc">Tell us what you love</span>
                   </button>
@@ -432,7 +426,8 @@ export default function UserFeedbackView({
                         aria-label={`Rate ${star} star${star > 1 ? "s" : ""}`}
                       >
                         <Star
-                          size={22}
+                          size={20}
+                          strokeWidth={1.5}
                           className={`user-picker-star ${isFilled ? "filled" : ""}`}
                         />
                       </button>
@@ -450,7 +445,7 @@ export default function UserFeedbackView({
                 </div>
               </div>
 
-              {/* Feedback Message */}
+              {/* Message */}
               <div className="user-form-group">
                 <div className="user-label-row">
                   <label htmlFor="user-feedback-msg" className="user-form-label">
@@ -462,7 +457,7 @@ export default function UserFeedbackView({
                   id="user-feedback-msg"
                   className="user-feedback-textarea"
                   placeholder="Share details, examples, or steps to reproduce..."
-                  rows={5}
+                  rows={4}
                   maxLength={2000}
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
@@ -508,14 +503,16 @@ export default function UserFeedbackView({
 
               {/* Submit Button */}
               <div className="user-form-actions">
-                <button
+                <Button
                   type="submit"
-                  disabled={submitting || !message.trim()}
-                  className="user-btn-primary"
+                  variant="primary"
+                  size="md"
+                  icon={Send}
+                  loading={submitting}
+                  disabled={!message.trim()}
                 >
-                  <Send size={15} aria-hidden="true" />
-                  <span>{submitting ? "Sending..." : "Submit feedback"}</span>
-                </button>
+                  Submit feedback
+                </Button>
               </div>
             </form>
           )}
@@ -525,116 +522,166 @@ export default function UserFeedbackView({
       {/* 3. TAB 2: My Feedback History */}
       {activeTab === "mine" && (
         <div className="user-my-feedback-section">
+          {/* Header line: Title + single muted team review line + Secondary Refresh Button */}
           <div className="user-mine-header">
-            <h2 className="user-mine-title">Your Feedback History</h2>
-            <button
-              type="button"
-              className="user-mine-refresh-btn"
+            <div className="user-mine-header-text">
+              <h2 className="user-mine-title">Your feedback history</h2>
+              <p className="user-mine-subtitle">Our team reviews all submissions.</p>
+            </div>
+            <Button
+              variant="secondary"
+              size="md"
+              icon={RefreshCw}
+              loading={loadingMine}
               onClick={fetchMyFeedback}
-              disabled={loadingMine}
               title="Refresh submissions"
             >
-              <RefreshCw
-                size={13}
-                className={loadingMine ? "spin-animate" : ""}
-                aria-hidden="true"
-              />
-              <span>Refresh</span>
-            </button>
+              Refresh
+            </Button>
           </div>
 
-          {loadingMine && myFeedbackList.length === 0 ? (
-            <div className="user-empty-state">
-              <RefreshCw size={26} className="spin-animate" color="#7c4a2b" />
-              <p className="user-empty-desc">Loading your feedback history...</p>
-            </div>
-          ) : mineError ? (
+          {mineError && (
             <div className="user-feedback-alert user-feedback-alert--error">
               <AlertCircle size={16} aria-hidden="true" />
               <span>{mineError}</span>
             </div>
+          )}
+
+          {/* Skeleton Rows Loading State */}
+          {loadingMine && myFeedbackList.length === 0 ? (
+            <div className="user-feedback-list-card">
+              {[1, 2, 3].map((k) => (
+                <div key={k} className="user-feedback-row skeleton-row">
+                  <div className="row-top-line">
+                    <div className="row-top-left">
+                      <div className="skeleton-box skeleton-box--type" />
+                      <div className="skeleton-box skeleton-box--stars" />
+                    </div>
+                    <div className="skeleton-box skeleton-box--date" />
+                  </div>
+                  <div className="skeleton-box skeleton-box--message" />
+                  <div className="row-bottom-line">
+                    <div className="skeleton-box skeleton-box--badge" />
+                    <div className="skeleton-box skeleton-box--reply" />
+                  </div>
+                </div>
+              ))}
+            </div>
           ) : myFeedbackList.length === 0 ? (
-            <div className="user-empty-state">
-              <div className="user-empty-icon-box" aria-hidden="true">
-                <Inbox size={28} />
-              </div>
-              <h3 className="user-empty-title">You haven't submitted any feedback yet</h3>
-              <p className="user-empty-desc">
-                Have a feature idea, question, or bug report? Send us your thoughts and
-                track our replies right here.
-              </p>
-              <button
-                type="button"
-                className="user-btn-primary"
+            /* Empty State: One plain sentence and a primary "Send feedback" button */
+            <div className="user-empty-card">
+              <p className="user-empty-sentence">You haven't submitted any feedback yet.</p>
+              <Button
+                variant="primary"
+                size="md"
+                icon={Send}
                 onClick={() => setActiveTab("send")}
-                style={{ marginTop: "8px" }}
               >
-                <Send size={14} aria-hidden="true" />
-                <span>Send feedback now</span>
-              </button>
+                Send feedback
+              </Button>
             </div>
           ) : (
-            <div className="user-feedback-list">
-              {myFeedbackList.map((item) => (
-                <article
-                  key={item._id}
-                  className={`user-feedback-item-card ${
-                    item.userSeenReply === false ? "unread-glow" : ""
-                  }`}
-                >
-                  {/* Card Header: Category, Rating, Date, Status */}
-                  <div className="user-feedback-item-header">
-                    <div className="user-header-left">
-                      {renderCategoryChip(item.category)}
-                      {renderRatingStars(item.rating)}
-                      <span className="user-feedback-date">
-                        <Clock size={12} aria-hidden="true" />
-                        <span>{formatISTDate(item.createdAt)}</span>
+            /* ONE Card containing a list of rows separated by 1px var(--border) */
+            <motion.div
+              className="user-feedback-list-card"
+              variants={listContainerVariants}
+              initial="hidden"
+              animate="show"
+            >
+              {myFeedbackList.map((item) => {
+                const dateInfo = formatRowDate(item.createdAt);
+                const replyDateInfo = formatRowDate(item.repliedAt);
+
+                return (
+                  <motion.article
+                    key={item._id}
+                    variants={rowVariants}
+                    className="user-feedback-row"
+                  >
+                    {/* Top line: type label (left), 5 stars at 14px, date right-aligned */}
+                    <div className="row-top-line">
+                      <div className="row-top-left">
+                        {renderTypeLabel(item.category)}
+
+                        {item.rating && (
+                          <div
+                            className="row-stars"
+                            aria-label={`${item.rating} of 5 stars`}
+                            title={`${item.rating} of 5 stars`}
+                          >
+                            {[1, 2, 3, 4, 5].map((star) => (
+                              <Star
+                                key={star}
+                                size={14}
+                                strokeWidth={1.5}
+                                className={`row-star ${
+                                  star <= item.rating ? "row-star--filled" : "row-star--empty"
+                                }`}
+                                aria-hidden="true"
+                              />
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      <span className="row-date" title={dateInfo.full}>
+                        {dateInfo.display}
                       </span>
                     </div>
 
-                    <div className="user-header-right">
-                      {renderStatusChip(item.status)}
-                    </div>
-                  </div>
+                    {/* Middle: message as plain 15px text with NO inner beige box */}
+                    <div className="row-message">{item.message}</div>
 
-                  {/* User Message */}
-                  <div className="user-feedback-msg-body">{item.message}</div>
+                    {/* Bottom line: status badge on the left, "No reply yet" on right */}
+                    <div className="row-bottom-line">
+                      <div className="row-bottom-left">
+                        <AnimatePresence mode="wait">
+                          <motion.div
+                            key={item.status}
+                            initial={shouldReduceMotion ? false : { opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={shouldReduceMotion ? undefined : { opacity: 0 }}
+                            transition={{ duration: 0.15 }}
+                          >
+                            <Badge status={item.status} />
+                          </motion.div>
+                        </AnimatePresence>
+                      </div>
 
-                  {/* Team Reply Box */}
-                  {item.adminReply ? (
-                    <div className="user-admin-reply-box">
-                      <div className="user-admin-reply-header">
-                        <div className="user-reply-badge">
-                          <MessageSquare size={13} aria-hidden="true" />
-                          <span>Reply from the SmartLink team</span>
+                      {!item.adminReply && (
+                        <div className="row-bottom-right">
+                          <span className="row-no-reply">No reply yet</span>
                         </div>
-                        {item.repliedAt && (
-                          <span className="user-reply-date">
-                            {formatISTDate(item.repliedAt)}
+                      )}
+                    </div>
+
+                    {/* Team Reply: indented with 2px accent left border */}
+                    {item.adminReply && (
+                      <div className="row-team-reply">
+                        <div className="row-team-reply-header">
+                          <span className="row-team-reply-title">
+                            Reply from the SmartLink team
                           </span>
-                        )}
+                          {item.repliedAt && (
+                            <span
+                              className="row-team-reply-date"
+                              title={replyDateInfo.full}
+                            >
+                              {replyDateInfo.display}
+                            </span>
+                          )}
+                        </div>
+                        <div className="row-team-reply-body">{item.adminReply}</div>
                       </div>
-                      <div className="user-admin-reply-content">
-                        {item.adminReply}
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="user-no-reply-yet">
-                      <span>Status: </span>
-                      <strong style={{ textTransform: "capitalize" }}>
-                        {item.status}
-                      </strong>
-                      <span className="user-no-reply-dot">•</span>
-                      <span>Our team reviews all submissions.</span>
-                    </div>
-                  )}
-                </article>
-              ))}
-            </div>
+                    )}
+                  </motion.article>
+                );
+              })}
+            </motion.div>
           )}
         </div>
       )}
     </div>
   );
 }
+export { UserFeedbackView };

@@ -3,8 +3,9 @@
 .drawer-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(35, 26, 18, 0.4);
-  backdrop-filter: blur(2px);
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   z-index: 1000;
   display: flex;
   justify-content: flex-end;
@@ -29,6 +30,8 @@
   z-index: 1001;
   animation: drawerSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   overflow: hidden;
+  will-change: auto;
+  filter: none;
 }
 
 @keyframes drawerSlideIn {

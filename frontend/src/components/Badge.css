@@ -1,0 +1,78 @@
+/* =============================================================================
+   Badge.css — Shared Status Badge Component
+   Strictly: 22px high, 12px/500, radius 6px, padding 0 8px.
+   WCAG AA compliant across Light and Dark modes.
+   ============================================================================= */
+
+:root {
+  --badge-amber-bg: rgba(196, 132, 41, 0.12);
+  --badge-amber-text: #92580c;
+  --badge-amber-border: rgba(196, 132, 41, 0.3);
+
+  --badge-green-bg: rgba(79, 122, 74, 0.12);
+  --badge-green-text: #285423;
+  --badge-green-border: rgba(79, 122, 74, 0.28);
+}
+
+[data-theme="dark"],
+html[data-theme="dark"] {
+  --badge-amber-bg: rgba(224, 163, 75, 0.16);
+  --badge-amber-text: #fbbf24;
+  --badge-amber-border: rgba(224, 163, 75, 0.34);
+
+  --badge-green-bg: rgba(127, 176, 122, 0.16);
+  --badge-green-text: #86efac;
+  --badge-green-border: rgba(127, 176, 122, 0.32);
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  line-height: 20px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  user-select: none;
+  box-sizing: border-box;
+}
+
+/* 1. New: accent at 10% background with accent text */
+.status-badge--new {
+  background: color-mix(in srgb, var(--accent, #7c4a2b) 10%, transparent);
+  color: var(--accent, #7c4a2b);
+  border: 1px solid color-mix(in srgb, var(--accent, #7c4a2b) 22%, transparent);
+}
+
+/* 2. In review: amber tint */
+.status-badge--in-review {
+  background: var(--badge-amber-bg);
+  color: var(--badge-amber-text);
+  border: 1px solid var(--badge-amber-border);
+}
+
+/* 3. Resolved: green tint */
+.status-badge--resolved {
+  background: var(--badge-green-bg);
+  color: var(--badge-green-text);
+  border: 1px solid var(--badge-green-border);
+}
+
+/* 4. Declined / Neutral: neutral var(--surface-2) */
+.status-badge--declined,
+.status-badge--neutral {
+  background: var(--surface-2, #f3ede4);
+  color: var(--text-muted, #6b5b4b);
+  border: 1px solid var(--border, #e8dfd3);
+}
+
+/* 5. Planned: subtle accent tint */
+.status-badge--planned {
+  background: color-mix(in srgb, var(--accent, #7c4a2b) 10%, transparent);
+  color: var(--accent, #7c4a2b);
+  border: 1px solid color-mix(in srgb, var(--accent, #7c4a2b) 22%, transparent);
+}

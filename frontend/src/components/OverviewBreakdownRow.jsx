@@ -283,15 +283,9 @@ export default function OverviewBreakdownRow({
 
   return (
     <div className="overview-breakdown-container">
-      {/* ===================================================================
-          ROW 1 (3 equal columns, align-items: stretch):
-          Device breakdown, Browser breakdown, Operating system
-          Footers pinned to bottom (margin-top: auto), rows packed at top
-          =================================================================== */}
-      <div className="breakdown-grid-row breakdown-row-1">
-        {/* Card 1: Device breakdown (Row 1, Col 1) */}
+        {/* Card 1: Device breakdown */}
         <motion.div
-          className="breakdown-card"
+          className="breakdown-card breakdown-card-device"
           initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{
@@ -358,9 +352,9 @@ export default function OverviewBreakdownRow({
           </div>
         </motion.div>
 
-        {/* Card 2: Browser breakdown (Row 1, Col 2) */}
+        {/* Card 2: Browser breakdown */}
         <motion.div
-          className="breakdown-card"
+          className="breakdown-card breakdown-card-browser"
           initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{
@@ -427,9 +421,9 @@ export default function OverviewBreakdownRow({
           </div>
         </motion.div>
 
-        {/* Card 3: Operating system (Row 1, Col 3) */}
+        {/* Card 3: Operating system */}
         <motion.div
-          className="breakdown-card"
+          className="breakdown-card breakdown-card-os"
           initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{
@@ -495,17 +489,10 @@ export default function OverviewBreakdownRow({
             )}
           </div>
         </motion.div>
-      </div>
 
-      {/* ===================================================================
-          ROW 2 (Two equal columns 50%/50%, align-items: stretch):
-          LEFT: Traffic source performance | RIGHT: Top countries
-          Both cards same height, rows packed at top, footers pinned to bottom
-          =================================================================== */}
-      <div className="breakdown-grid-row breakdown-row-2">
-        {/* Card 4: Traffic source performance (Row 2, Col 1 - LEFT) */}
+        {/* Card 4: Traffic source performance */}
         <motion.div
-          className="breakdown-card traffic-source-card"
+          className="breakdown-card breakdown-card-traffic traffic-source-card"
           initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{
@@ -612,9 +599,9 @@ export default function OverviewBreakdownRow({
           </div>
         </motion.div>
 
-        {/* Card 5: Top countries (Row 2, Col 2 - RIGHT) */}
+        {/* Card 5: Top countries */}
         <motion.div
-          className="breakdown-card"
+          className="breakdown-card breakdown-card-countries"
           initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{
@@ -701,7 +688,6 @@ export default function OverviewBreakdownRow({
             )}
           </div>
         </motion.div>
-      </div>
     </div>
   );
 }

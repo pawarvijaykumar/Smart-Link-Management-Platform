@@ -1,22 +1,24 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import axios from "axios";
+import { motion, useReducedMotion } from "motion/react";
 import {
-  MessageSquareText,
-  Star,
-  Inbox,
-  AlertCircle,
   RefreshCw,
   Search,
-  ShieldAlert,
+  SlidersHorizontal,
+  ChevronDown,
+  Copy,
+  Check,
+  Star,
   Bug,
   Lightbulb,
   HelpCircle,
   Heart,
-  Globe,
-  Mail,
+  MessageSquare,
+  ShieldAlert,
   ArrowLeft,
-  Sparkles,
+  X,
 } from "lucide-react";
+import Button from "./Button";
 import "./AdminFeedbackView.css";
 
 const API_BASE_URL =
@@ -26,23 +28,107 @@ const API_BASE_URL =
 
 const FEEDBACK_ADMIN_URL = `${API_BASE_URL}/api/admin/feedback`;
 
-// Helper: Format IST Date
-function formatISTDate(dateStr) {
-  if (!dateStr) return "Just now";
+// Status definitions with 6px colored dots
+const STATUS_OPTIONS = [
+  { key: "new", label: "New", color: "var(--accent, #7c4a2b)" },
+  { key: "reviewing", label: "Reviewing", color: "var(--warning, #d97706)" },
+  { key: "planned", label: "Planned", color: "#2563eb" },
+  { key: "done", label: "Resolved", color: "var(--success, #16a34a)" },
+  { key: "declined", label: "Declined", color: "var(--text-muted, #888888)" },
+];
+
+const REPLY_TEMPLATES = [
+  "Thank you for the feedback!",
+  "We are investigating this issue.",
+  "Planned for an upcoming release.",
+];
+
+// Relative date helper
+function formatAdminDate(dateStr) {
+  if (!dateStr) return { display: "Just now", full: "" };
   try {
     const d = new Date(dateStr);
-    return d.toLocaleString("en-IN", {
+    const now = new Date();
+
+    if (isNaN(d.getTime())) {
+      return { display: String(dateStr), full: String(dateStr) };
+    }
+
+    const full = d.toLocaleString("en-IN", {
       timeZone: "Asia/Kolkata",
       day: "numeric",
       month: "short",
       year: "numeric",
-      hour: "2-digit",
+      hour: "numeric",
       minute: "2-digit",
       hour12: true,
     });
+
+    const isToday =
+      d.getDate() === now.getDate() &&
+      d.getMonth() === now.getMonth() &&
+      d.getFullYear() === now.getFullYear();
+
+    const yesterday = new Date(now);
+    yesterday.setDate(now.getDate() - 1);
+    const isYesterday =
+      d.getDate() === yesterday.getDate() &&
+      d.getMonth() === yesterday.getMonth() &&
+      d.getFullYear() === yesterday.getFullYear();
+
+    const timeStr = d
+      .toLocaleTimeString("en-IN", {
+        timeZone: "Asia/Kolkata",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+      })
+      .toLowerCase();
+
+    if (isToday) {
+      return { display: `Today, ${timeStr}`, full };
+    }
+    if (isYesterday) {
+      return { display: `Yesterday, ${timeStr}`, full };
+    }
+
+    const dateFormatted = d.toLocaleDateString("en-IN", {
+      timeZone: "Asia/Kolkata",
+      day: "numeric",
+      month: "short",
+    });
+    return { display: `${dateFormatted}, ${timeStr}`, full };
   } catch (_) {
-    return dateStr;
+    return { display: String(dateStr), full: String(dateStr) };
   }
+}
+
+// Plain 13px/500 type label with 14px stroke icon
+function renderTypeLabel(cat) {
+  const s = String(cat || "idea").toLowerCase();
+  let Icon = Lightbulb;
+  let label = "Idea";
+
+  if (s === "bug") {
+    Icon = Bug;
+    label = "Bug";
+  } else if (s === "question") {
+    Icon = HelpCircle;
+    label = "Question";
+  } else if (s === "praise") {
+    Icon = Heart;
+    label = "Praise";
+  } else if (s !== "idea") {
+    Icon = MessageSquare;
+    label = cat;
+  }
+
+  return (
+    <div className="admin-type-label">
+      <Icon size={14} strokeWidth={1.5} className="admin-type-icon" aria-hidden="true" />
+      <span>{label}</span>
+    </div>
+  );
 }
 
 // 403 Forbidden Access Denied View
@@ -58,9 +144,10 @@ export function AdminForbiddenView({ onNavigate }) {
           This feedback inbox is restricted to administrators listed in the platform configuration.
           Your account is not authorized to access this section.
         </p>
-        <button
-          type="button"
-          className="admin-forbidden-btn"
+        <Button
+          variant="primary"
+          size="md"
+          icon={ArrowLeft}
           onClick={() => {
             if (onNavigate) {
               onNavigate("/dashboard");
@@ -70,9 +157,8 @@ export function AdminForbiddenView({ onNavigate }) {
             }
           }}
         >
-          <ArrowLeft size={16} aria-hidden="true" />
-          <span>Back to Dashboard</span>
-        </button>
+          Back to Dashboard
+        </Button>
       </div>
     </div>
   );
@@ -89,31 +175,53 @@ export default function AdminFeedbackView({ token, user, onNavigate }) {
   const [isForbidden, setIsForbidden] = useState(false);
   const [updatingId, setUpdatingId] = useState(null);
 
-  // Reply state
+  // Status dropdown & reply states
+  const [statusDropdownOpenId, setStatusDropdownOpenId] = useState(null);
   const [replyingId, setReplyingId] = useState(null);
   const [replyDraft, setReplyDraft] = useState("");
   const [submittingReplyId, setSubmittingReplyId] = useState(null);
   const [replyError, setReplyError] = useState(null);
+  const [copiedId, setCopiedId] = useState(null);
 
-  // Filters
-  const [categoryFilter, setCategoryFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [ratingFilter, setRatingFilter] = useState("all");
+  // Filters & Controls
+  const [statusTab, setStatusTab] = useState("all");
+  const [sortBy, setSortBy] = useState("newest");
   const [searchQuery, setSearchQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [ratingFilter, setRatingFilter] = useState("all");
+  const [showFilterPopover, setShowFilterPopover] = useState(false);
 
+  // Pagination (10 per page with Load more)
+  const [visibleCount, setVisibleCount] = useState(10);
+
+  const filterPopoverRef = useRef(null);
+  const shouldReduceMotion = useReducedMotion();
+
+  // Close popovers on click outside
+  useEffect(() => {
+    function handleClickOutside(e) {
+      if (filterPopoverRef.current && !filterPopoverRef.current.contains(e.target)) {
+        setShowFilterPopover(false);
+      }
+      if (
+        statusDropdownOpenId &&
+        !e.target.closest(".admin-status-control-wrap")
+      ) {
+        setStatusDropdownOpenId(null);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [statusDropdownOpenId]);
+
+  // Fetch feedback from backend
   const fetchFeedback = useCallback(async () => {
     if (!token) return;
     setLoading(true);
     try {
-      const params = {};
-      if (categoryFilter !== "all") params.category = categoryFilter;
-      if (statusFilter !== "all") params.status = statusFilter;
-      if (ratingFilter !== "all") params.rating = ratingFilter;
-      if (searchQuery.trim()) params.search = searchQuery.trim();
-
       const res = await axios.get(FEEDBACK_ADMIN_URL, {
         headers: { Authorization: `Bearer ${token}` },
-        params,
+        params: { limit: 100 }, // fetch up to 100 for comprehensive admin filtering
       });
 
       if (res.data && res.data.success) {
@@ -132,31 +240,30 @@ export default function AdminFeedbackView({ token, user, onNavigate }) {
     } finally {
       setLoading(false);
     }
-  }, [token, categoryFilter, statusFilter, ratingFilter, searchQuery]);
+  }, [token]);
 
   useEffect(() => {
     fetchFeedback();
   }, [fetchFeedback]);
 
   // Handle status update
-  const handleStatusChange = async (feedbackId, newStatus) => {
+  const handleStatusChange = async (feedbackId, targetStatus) => {
     if (!token) return;
     setUpdatingId(feedbackId);
+    setStatusDropdownOpenId(null);
     try {
       const res = await axios.patch(
         `${FEEDBACK_ADMIN_URL}/${feedbackId}`,
-        { status: newStatus },
+        { status: targetStatus },
         { headers: { Authorization: `Bearer ${token}` } }
       );
 
       if (res.data && res.data.success) {
-        // Optimistically update list
         setFeedback((prev) =>
           prev.map((item) =>
-            item._id === feedbackId ? { ...item, status: newStatus } : item
+            item._id === feedbackId ? { ...item, status: targetStatus } : item
           )
         );
-        // Refresh stats
         fetchFeedback();
       }
     } catch (err) {
@@ -205,428 +312,558 @@ export default function AdminFeedbackView({ token, user, onNavigate }) {
     }
   };
 
-  const handleResetFilters = () => {
-    setCategoryFilter("all");
-    setStatusFilter("all");
-    setRatingFilter("all");
-    setSearchQuery("");
+  // Copy email exactly as stored
+  const handleCopyEmail = (email, id) => {
+    if (!email) return;
+    navigator.clipboard.writeText(email);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 1800);
   };
+
+  // Compute status counts for segmented tabs
+  const statusCounts = useMemo(() => {
+    const counts = {
+      all: feedback.length,
+      new: 0,
+      reviewing: 0,
+      planned: 0,
+      resolved: 0,
+      declined: 0,
+    };
+    feedback.forEach((item) => {
+      const s = String(item.status || "new").toLowerCase();
+      if (s === "new") counts.new++;
+      else if (s === "reviewing") counts.reviewing++;
+      else if (s === "planned") counts.planned++;
+      else if (s === "done" || s === "resolved") counts.resolved++;
+      else if (s === "declined") counts.declined++;
+    });
+    return counts;
+  }, [feedback]);
+
+  // Filtered & Sorted Feedback
+  const filteredFeedback = useMemo(() => {
+    let result = [...feedback];
+
+    // Status tab filter
+    if (statusTab !== "all") {
+      result = result.filter((item) => {
+        const s = String(item.status || "new").toLowerCase();
+        if (statusTab === "resolved") return s === "done" || s === "resolved";
+        return s === statusTab;
+      });
+    }
+
+    // Category filter
+    if (categoryFilter !== "all") {
+      result = result.filter((item) => String(item.category).toLowerCase() === categoryFilter);
+    }
+
+    // Rating filter
+    if (ratingFilter !== "all") {
+      const r = parseInt(ratingFilter, 10);
+      result = result.filter((item) => item.rating === r);
+    }
+
+    // Search query
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase();
+      result = result.filter((item) => {
+        const sender = (item.contactEmail || item.userId?.email || item.userId?.username || "").toLowerCase();
+        const msg = (item.message || "").toLowerCase();
+        const page = (item.page || "").toLowerCase();
+        return sender.includes(q) || msg.includes(q) || page.includes(q);
+      });
+    }
+
+    // Sort
+    result.sort((a, b) => {
+      if (sortBy === "oldest") {
+        return new Date(a.createdAt) - new Date(b.createdAt);
+      }
+      if (sortBy === "highest_rating") {
+        return (b.rating || 0) - (a.rating || 0);
+      }
+      return new Date(b.createdAt) - new Date(a.createdAt); // newest
+    });
+
+    return result;
+  }, [feedback, statusTab, categoryFilter, ratingFilter, searchQuery, sortBy]);
+
+  const pagedFeedback = useMemo(() => {
+    return filteredFeedback.slice(0, visibleCount);
+  }, [filteredFeedback, visibleCount]);
+
+  const hasMore = visibleCount < filteredFeedback.length;
+  const activePopoverFilterCount = (categoryFilter !== "all" ? 1 : 0) + (ratingFilter !== "all" ? 1 : 0);
 
   if (isForbidden) {
     return <AdminForbiddenView onNavigate={onNavigate} />;
   }
 
-  // Render Category Chip
-  const renderCategoryChip = (cat) => {
-    switch (cat) {
-      case "bug":
-        return (
-          <span className="feedback-chip feedback-chip--bug">
-            <Bug size={13} aria-hidden="true" />
-            <span>Bug</span>
-          </span>
-        );
-      case "idea":
-        return (
-          <span className="feedback-chip feedback-chip--idea">
-            <Lightbulb size={13} aria-hidden="true" />
-            <span>Idea</span>
-          </span>
-        );
-      case "question":
-        return (
-          <span className="feedback-chip feedback-chip--question">
-            <HelpCircle size={13} aria-hidden="true" />
-            <span>Question</span>
-          </span>
-        );
-      case "praise":
-        return (
-          <span className="feedback-chip feedback-chip--praise">
-            <Heart size={13} aria-hidden="true" />
-            <span>Praise</span>
-          </span>
-        );
-      default:
-        return (
-          <span className="feedback-chip">
-            <MessageSquareText size={13} aria-hidden="true" />
-            <span>{cat}</span>
-          </span>
-        );
-    }
+  // Motion variants
+  const containerVariants = {
+    hidden: { opacity: shouldReduceMotion ? 1 : 0 },
+    show: {
+      opacity: 1,
+      transition: shouldReduceMotion ? { duration: 0 } : { staggerChildren: 0.04 },
+    },
   };
 
-  // Render Star Rating
-  const renderRatingStars = (rating) => {
-    if (!rating) {
-      return <span className="feedback-no-rating">No rating</span>;
-    }
-    return (
-      <div className="feedback-rating-stars" title={`${rating} out of 5 stars`}>
-        {[1, 2, 3, 4, 5].map((star) => (
-          <Star
-            key={star}
-            size={14}
-            className={`feedback-star-icon ${star <= rating ? "filled" : ""}`}
-            aria-hidden="true"
-          />
-        ))}
-      </div>
-    );
+  const rowVariants = {
+    hidden: { opacity: shouldReduceMotion ? 1 : 0, y: shouldReduceMotion ? 0 : 3 },
+    show: {
+      opacity: 1,
+      y: 0,
+      transition: shouldReduceMotion ? { duration: 0 } : { duration: 0.2, ease: "easeOut" },
+    },
   };
-
-  const hasActiveFilters =
-    categoryFilter !== "all" ||
-    statusFilter !== "all" ||
-    ratingFilter !== "all" ||
-    searchQuery.trim().length > 0;
 
   return (
     <div className="admin-feedback-root">
-      {/* 1. Header */}
+      {/* 1. HEADER: Title, one muted line, Refresh */}
       <div className="admin-feedback-header">
         <div>
-          <div className="admin-header-badge">
-            <Sparkles size={12} aria-hidden="true" />
-            <span>Admin Portal</span>
-          </div>
-          <h1 className="admin-feedback-title">Feedback Inbox</h1>
+          <h1 className="admin-feedback-title">Feedback inbox</h1>
           <p className="admin-feedback-subtitle">
-            Review user feedback, bug reports, and product feature ideas.
+            Reviews, bug reports and ideas from users.
           </p>
         </div>
 
         <div className="admin-header-actions">
-          <button
-            type="button"
-            className="admin-refresh-btn"
+          <Button
+            variant="secondary"
+            size="md"
+            icon={RefreshCw}
+            loading={loading}
             onClick={fetchFeedback}
-            disabled={loading}
             title="Refresh feedback list"
           >
-            <RefreshCw
-              size={14}
-              className={loading ? "spin-animate" : ""}
-              aria-hidden="true"
-            />
-            <span>Refresh</span>
-          </button>
+            Refresh
+          </Button>
         </div>
       </div>
 
-      {/* 2. Top Stat Cards */}
-      <div className="admin-stats-grid">
-        {/* Average Rating Card */}
-        <div className="admin-stat-card admin-stat-card--focus">
-          <div className="admin-stat-header">
-            <span className="admin-stat-label">Average rating</span>
-            <div className="admin-stat-icon-wrap admin-stat-icon-wrap--gold">
-              <Star size={18} fill="#f59e0b" color="#f59e0b" aria-hidden="true" />
-            </div>
-          </div>
-          <div className="admin-stat-number">
-            <span>{stats.averageRating != null ? stats.averageRating : "—"}</span>
-            {stats.averageRating != null && (
-              <span className="admin-stat-star-suffix">/5</span>
-            )}
-          </div>
-          <span className="admin-stat-helper">Overall user satisfaction score</span>
+      {/* 2. STATS: ONE card with 3 columns separated by dividers */}
+      <div className="admin-stats-card">
+        <div className="admin-stat-col">
+          <span className="admin-stat-col-label">Average rating</span>
+          <span className="admin-stat-col-value">
+            {stats.averageRating != null ? stats.averageRating : "—"}
+          </span>
         </div>
-
-        {/* Responses Card */}
-        <div className="admin-stat-card">
-          <div className="admin-stat-header">
-            <span className="admin-stat-label">Responses</span>
-            <div className="admin-stat-icon-wrap admin-stat-icon-wrap--blue">
-              <Inbox size={18} aria-hidden="true" />
-            </div>
-          </div>
-          <div className="admin-stat-number">{stats.totalResponses}</div>
-          <span className="admin-stat-helper">Total submissions recorded</span>
+        <div className="admin-stat-divider" aria-hidden="true" />
+        <div className="admin-stat-col">
+          <span className="admin-stat-col-label">Responses</span>
+          <span className="admin-stat-col-value">{stats.totalResponses}</span>
         </div>
-
-        {/* New Submissions Card */}
-        <div className="admin-stat-card">
-          <div className="admin-stat-header">
-            <span className="admin-stat-label">New</span>
-            <div className="admin-stat-icon-wrap">
-              <AlertCircle size={18} aria-hidden="true" />
-            </div>
-          </div>
-          <div className="admin-stat-number">{stats.newCount}</div>
-          <span className="admin-stat-helper">Awaiting review or triage</span>
+        <div className="admin-stat-divider" aria-hidden="true" />
+        <div className="admin-stat-col">
+          <span className="admin-stat-col-label">New</span>
+          <span className="admin-stat-col-value">{stats.newCount}</span>
         </div>
       </div>
 
-      {/* 3. Filter Controls */}
-      <div className="admin-filters-card">
-        <div className="admin-filters-row">
-          {/* Category Filter */}
-          <div className="admin-filter-group">
-            <label htmlFor="feedback-cat-filter" className="admin-filter-label">
-              Category:
-            </label>
-            <select
-              id="feedback-cat-filter"
-              value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-              className="admin-filter-select"
+      {/* 3. FILTERS: Segmented tabs, search, sort, and Filters popover on one line */}
+      <div className="admin-toolbar">
+        {/* Status segmented tabs */}
+        <div className="admin-status-segmented" role="tablist">
+          {[
+            { key: "all", label: "All", count: statusCounts.all },
+            { key: "new", label: "New", count: statusCounts.new },
+            { key: "reviewing", label: "Reviewing", count: statusCounts.reviewing },
+            { key: "planned", label: "Planned", count: statusCounts.planned },
+            { key: "resolved", label: "Resolved", count: statusCounts.resolved },
+            { key: "declined", label: "Declined", count: statusCounts.declined },
+          ].map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={statusTab === tab.key}
+              className={`admin-segmented-btn ${statusTab === tab.key ? "active" : ""}`}
+              onClick={() => {
+                setStatusTab(tab.key);
+                setVisibleCount(10);
+              }}
             >
-              <option value="all">All Categories</option>
-              <option value="bug">Bugs</option>
-              <option value="idea">Ideas</option>
-              <option value="question">Questions</option>
-              <option value="praise">Praise</option>
-            </select>
-          </div>
+              <span>{tab.label}</span>
+              <span className="admin-segmented-count">{tab.count}</span>
+            </button>
+          ))}
+        </div>
 
-          {/* Status Filter */}
-          <div className="admin-filter-group">
-            <label htmlFor="feedback-status-filter" className="admin-filter-label">
-              Status:
-            </label>
-            <select
-              id="feedback-status-filter"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="admin-filter-select"
-            >
-              <option value="all">All Statuses</option>
-              <option value="new">New</option>
-              <option value="reviewing">Reviewing</option>
-              <option value="planned">Planned</option>
-              <option value="done">Done</option>
-            </select>
-          </div>
-
-          {/* Rating Filter */}
-          <div className="admin-filter-group">
-            <label htmlFor="feedback-rating-filter" className="admin-filter-label">
-              Rating:
-            </label>
-            <select
-              id="feedback-rating-filter"
-              value={ratingFilter}
-              onChange={(e) => setRatingFilter(e.target.value)}
-              className="admin-filter-select"
-            >
-              <option value="all">All Ratings</option>
-              <option value="5">5 Stars</option>
-              <option value="4">4 Stars</option>
-              <option value="3">3 Stars</option>
-              <option value="2">2 Stars</option>
-              <option value="1">1 Star</option>
-            </select>
-          </div>
-
-          {/* Search Message */}
+        {/* Search, Sort, Filters group */}
+        <div className="admin-toolbar-controls">
+          {/* Search Input */}
           <div className="admin-search-wrap">
-            <Search size={15} className="admin-search-icon" aria-hidden="true" />
+            <Search size={14} className="admin-search-icon" aria-hidden="true" />
             <input
               type="text"
               placeholder="Search messages..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setVisibleCount(10);
+              }}
               className="admin-search-input"
             />
           </div>
 
-          {hasActiveFilters && (
-            <button
-              type="button"
-              className="admin-reset-filters-btn"
-              onClick={handleResetFilters}
-            >
-              Reset filters
-            </button>
-          )}
-        </div>
-      </div>
+          {/* Sort Dropdown */}
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+            className="admin-sort-select"
+            aria-label="Sort feedback list"
+          >
+            <option value="newest">Newest</option>
+            <option value="oldest">Oldest</option>
+            <option value="highest_rating">Highest rating</option>
+          </select>
 
-      {/* 4. Feedback List or Empty State */}
-      {loading && feedback.length === 0 ? (
-        <div className="admin-empty-state">
-          <RefreshCw size={28} className="spin-animate" color="#7c4a2b" />
-          <p className="admin-empty-desc">Loading feedback entries...</p>
-        </div>
-      ) : feedback.length === 0 ? (
-        <div className="admin-empty-state">
-          <div className="admin-empty-icon-box" aria-hidden="true">
-            <Inbox size={28} />
-          </div>
-          <h2 className="admin-empty-title">
-            {hasActiveFilters ? "No matching feedback" : "No feedback yet"}
-          </h2>
-          <p className="admin-empty-desc">
-            {hasActiveFilters
-              ? "Try adjusting or clearing your category, status, or rating filters to see more results."
-              : "When users submit bug reports, suggestions, or ratings, they will be listed here."}
-          </p>
-          {hasActiveFilters && (
-            <button
-              type="button"
-              className="admin-reset-filters-btn"
-              onClick={handleResetFilters}
-              style={{ marginTop: "6px" }}
+          {/* Popover Filters Button */}
+          <div className="admin-popover-anchor" ref={filterPopoverRef}>
+            <Button
+              variant="secondary"
+              size="md"
+              icon={SlidersHorizontal}
+              onClick={() => setShowFilterPopover((prev) => !prev)}
+              aria-expanded={showFilterPopover}
             >
-              Clear filters
-            </button>
-          )}
-        </div>
-      ) : (
-        <div className="admin-feedback-list-wrap">
-          {feedback.map((item) => (
-            <article key={item._id} className="admin-feedback-card">
-              {/* Header: Category chip, Rating, Page, Date, and Status dropdown */}
-              <div className="admin-feedback-card-header">
-                <div className="admin-card-header-left">
-                  {renderCategoryChip(item.category)}
-                  {renderRatingStars(item.rating)}
-                  {item.page && (
-                    <span className="feedback-page-badge" title={`Submitted from page: ${item.page}`}>
-                      <Globe size={11} aria-hidden="true" />
-                      <span>{item.page}</span>
-                    </span>
+              Filters{activePopoverFilterCount > 0 ? ` (${activePopoverFilterCount})` : ""}
+            </Button>
+
+            {showFilterPopover && (
+              <div className="admin-filters-popover">
+                <div className="admin-popover-header">
+                  <span className="admin-popover-title">Filter Feedback</span>
+                  {activePopoverFilterCount > 0 && (
+                    <button
+                      type="button"
+                      className="admin-popover-reset-btn"
+                      onClick={() => {
+                        setCategoryFilter("all");
+                        setRatingFilter("all");
+                      }}
+                    >
+                      Reset
+                    </button>
                   )}
-                  <span className="feedback-date">{formatISTDate(item.createdAt)}</span>
                 </div>
 
-                {/* Status Dropdown */}
-                <div className="feedback-status-dropdown-wrap">
-                  <label htmlFor={`status-select-${item._id}`} className="sr-only">
-                    Change feedback status
+                <div className="admin-popover-group">
+                  <label htmlFor="popover-category" className="admin-popover-label">
+                    Category
                   </label>
                   <select
-                    id={`status-select-${item._id}`}
-                    value={item.status}
-                    onChange={(e) => handleStatusChange(item._id, e.target.value)}
-                    disabled={updatingId === item._id}
-                    className={`feedback-status-select feedback-status-select--${item.status}`}
+                    id="popover-category"
+                    value={categoryFilter}
+                    onChange={(e) => {
+                      setCategoryFilter(e.target.value);
+                      setVisibleCount(10);
+                    }}
+                    className="admin-popover-select"
                   >
-                    <option value="new">New</option>
-                    <option value="reviewing">Reviewing</option>
-                    <option value="planned">Planned</option>
-                    <option value="done">Done</option>
+                    <option value="all">All Categories</option>
+                    <option value="bug">Bugs</option>
+                    <option value="idea">Ideas</option>
+                    <option value="question">Questions</option>
+                    <option value="praise">Praise</option>
+                  </select>
+                </div>
+
+                <div className="admin-popover-group">
+                  <label htmlFor="popover-rating" className="admin-popover-label">
+                    Rating
+                  </label>
+                  <select
+                    id="popover-rating"
+                    value={ratingFilter}
+                    onChange={(e) => {
+                      setRatingFilter(e.target.value);
+                      setVisibleCount(10);
+                    }}
+                    className="admin-popover-select"
+                  >
+                    <option value="all">All Ratings</option>
+                    <option value="5">5 Stars</option>
+                    <option value="4">4 Stars</option>
+                    <option value="3">3 Stars</option>
+                    <option value="2">2 Stars</option>
+                    <option value="1">1 Star</option>
                   </select>
                 </div>
               </div>
+            )}
+          </div>
+        </div>
+      </div>
 
-              {/* Message */}
-              <div className="feedback-message-body">{item.message}</div>
+      {/* 4. FEEDBACK ROWS: ONE card, rows divided by 1px lines, no box inside box */}
+      {loading && feedback.length === 0 ? (
+        <div className="admin-feedback-card">
+          {[1, 2, 3].map((k) => (
+            <div key={k} className="admin-feedback-row skeleton-row">
+              <div className="admin-row-top-line">
+                <div className="skeleton-box skeleton-box--type" />
+                <div className="skeleton-box skeleton-box--control" />
+              </div>
+              <div className="skeleton-box skeleton-box--msg" />
+              <div className="skeleton-box skeleton-box--sender" />
+            </div>
+          ))}
+        </div>
+      ) : filteredFeedback.length === 0 ? (
+        <div className="admin-empty-card">
+          <p className="admin-empty-sentence">No feedback yet.</p>
+        </div>
+      ) : (
+        <motion.div
+          className="admin-feedback-card"
+          variants={containerVariants}
+          initial="hidden"
+          animate="show"
+        >
+          {pagedFeedback.map((item) => {
+            const dateInfo = formatAdminDate(item.createdAt);
+            const replyDateInfo = formatAdminDate(item.repliedAt);
+            const senderEmail =
+              item.contactEmail || item.userId?.email || item.userId?.username || "Authenticated user";
 
-              {/* Admin Reply Section */}
-              <div className="admin-reply-section">
-                {replyingId === item._id ? (
-                  <div className="admin-reply-box">
-                    <label htmlFor={`reply-textarea-${item._id}`} className="admin-reply-box-label">
-                      {item.adminReply ? "Edit Reply:" : "Reply to User:"}
-                    </label>
-                    <textarea
-                      id={`reply-textarea-${item._id}`}
-                      className="admin-reply-textarea"
-                      placeholder="Write a clear, helpful response to this user..."
-                      rows={3}
-                      maxLength={1000}
-                      value={replyDraft}
-                      onChange={(e) => setReplyDraft(e.target.value)}
-                      disabled={submittingReplyId === item._id}
-                      autoFocus
-                    />
-                    {replyError && <p className="admin-reply-error">{replyError}</p>}
-                    <div className="admin-reply-box-footer">
-                      <span className="admin-reply-char-counter">
-                        {replyDraft.length} / 1000
+            const currentStatusNorm =
+              item.status === "done" ? "done" : String(item.status || "new").toLowerCase();
+            const currentStatusObj =
+              STATUS_OPTIONS.find((s) => s.key === currentStatusNorm) || STATUS_OPTIONS[0];
+
+            return (
+              <motion.article
+                key={item._id}
+                variants={rowVariants}
+                className="admin-feedback-row"
+              >
+                {/* Top line: type label, 5 stars, date, source | Right side: status control */}
+                <div className="admin-row-top-line">
+                  <div className="admin-row-top-left">
+                    {renderTypeLabel(item.category)}
+
+                    {item.rating && (
+                      <div
+                        className="admin-row-stars"
+                        aria-label={`${item.rating} of 5 stars`}
+                        title={`${item.rating} of 5 stars`}
+                      >
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <Star
+                            key={star}
+                            size={14}
+                            strokeWidth={1.5}
+                            className={`admin-row-star ${
+                              star <= item.rating ? "admin-row-star--filled" : "admin-row-star--empty"
+                            }`}
+                            aria-hidden="true"
+                          />
+                        ))}
+                      </div>
+                    )}
+
+                    <span className="admin-row-date" title={dateInfo.full}>
+                      {dateInfo.display}
+                    </span>
+
+                    {item.page && (
+                      <span className="admin-row-source" title={`Page: ${item.page}`}>
+                        {item.page}
                       </span>
-                      <div className="admin-reply-box-actions">
-                        <button
-                          type="button"
-                          className="admin-reply-cancel-btn"
-                          onClick={() => {
-                            setReplyingId(null);
-                            setReplyDraft("");
-                            setReplyError(null);
-                          }}
-                          disabled={submittingReplyId === item._id}
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="button"
-                          className="admin-reply-send-btn"
-                          onClick={() => handleSendReply(item._id)}
-                          disabled={submittingReplyId === item._id || !replyDraft.trim()}
-                        >
-                          {submittingReplyId === item._id ? "Sending..." : "Send Reply"}
-                        </button>
+                    )}
+                  </div>
+
+                  {/* Status Control: Secondary dropdown button showing 6px colored dot & neutral text */}
+                  <div className="admin-status-control-wrap">
+                    <button
+                      type="button"
+                      className="admin-status-btn"
+                      onClick={() =>
+                        setStatusDropdownOpenId((prev) => (prev === item._id ? null : item._id))
+                      }
+                      disabled={updatingId === item._id}
+                      aria-haspopup="true"
+                      aria-expanded={statusDropdownOpenId === item._id}
+                    >
+                      <span
+                        className="admin-status-dot"
+                        style={{ backgroundColor: currentStatusObj.color }}
+                        aria-hidden="true"
+                      />
+                      <span className="admin-status-btn-text">{currentStatusObj.label}</span>
+                      <ChevronDown size={13} className="admin-status-chevron" aria-hidden="true" />
+                    </button>
+
+                    {statusDropdownOpenId === item._id && (
+                      <div className="admin-status-menu" role="menu">
+                        {STATUS_OPTIONS.map((opt) => (
+                          <button
+                            key={opt.key}
+                            type="button"
+                            role="menuitem"
+                            className={`admin-status-menu-item ${
+                              currentStatusNorm === opt.key ? "selected" : ""
+                            }`}
+                            onClick={() => handleStatusChange(item._id, opt.key)}
+                          >
+                            <span
+                              className="admin-status-dot"
+                              style={{ backgroundColor: opt.color }}
+                              aria-hidden="true"
+                            />
+                            <span>{opt.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Message: plain 15px text, no beige box */}
+                <div className="admin-row-message">{item.message}</div>
+
+                {/* Sender: One line "From name-or-email" with copy icon */}
+                <div className="admin-row-sender-line">
+                  <span className="admin-sender-text">From {senderEmail}</span>
+                  <button
+                    type="button"
+                    className="admin-sender-copy-btn"
+                    onClick={() => handleCopyEmail(senderEmail, item._id)}
+                    title="Copy sender email"
+                    aria-label="Copy sender email"
+                  >
+                    {copiedId === item._id ? <Check size={13} /> : <Copy size={13} />}
+                  </button>
+                </div>
+
+                {/* Reply section */}
+                <div className="admin-row-reply-area">
+                  {replyingId === item._id ? (
+                    <div className="admin-inline-reply-box">
+                      {/* 3 Template Chips */}
+                      <div className="admin-template-chips">
+                        {REPLY_TEMPLATES.map((tmpl, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            className="admin-template-chip"
+                            onClick={() => setReplyDraft(tmpl)}
+                          >
+                            {tmpl}
+                          </button>
+                        ))}
+                      </div>
+
+                      <textarea
+                        className="admin-reply-textarea"
+                        placeholder="Write a response to this user..."
+                        rows={3}
+                        maxLength={1000}
+                        value={replyDraft}
+                        onChange={(e) => setReplyDraft(e.target.value)}
+                        disabled={submittingReplyId === item._id}
+                        autoFocus
+                      />
+
+                      {replyError && <p className="admin-reply-error-msg">{replyError}</p>}
+
+                      <div className="admin-reply-actions-bar">
+                        <span className="admin-reply-char-counter">
+                          {replyDraft.length} / 1000
+                        </span>
+
+                        <div className="admin-reply-btn-group">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              setReplyingId(null);
+                              setReplyDraft("");
+                              setReplyError(null);
+                            }}
+                            disabled={submittingReplyId === item._id}
+                          >
+                            Cancel
+                          </Button>
+
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            loading={submittingReplyId === item._id}
+                            disabled={!replyDraft.trim()}
+                            onClick={() => handleSendReply(item._id)}
+                          >
+                            Send
+                          </Button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ) : item.adminReply ? (
-                  <div className="admin-reply-display">
-                    <div className="admin-reply-display-header">
-                      <div className="admin-reply-badge">
-                        <MessageSquareText size={12} aria-hidden="true" />
-                        <span>Reply from SmartLink team</span>
+                  ) : item.adminReply ? (
+                    /* Display saved reply with 2px left accent border and ghost Edit button */
+                    <div className="admin-saved-reply">
+                      <div className="admin-saved-reply-header">
+                        <span className="admin-saved-reply-label">Your reply</span>
+                        {item.repliedAt && (
+                          <span
+                            className="admin-saved-reply-date"
+                            title={replyDateInfo.full}
+                          >
+                            {replyDateInfo.display}
+                          </span>
+                        )}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="admin-saved-reply-edit"
+                          onClick={() => {
+                            setReplyingId(item._id);
+                            setReplyDraft(item.adminReply || "");
+                            setReplyError(null);
+                          }}
+                        >
+                          Edit
+                        </Button>
                       </div>
-                      {item.repliedAt && (
-                        <span className="admin-reply-date">
-                          {formatISTDate(item.repliedAt)}
-                        </span>
-                      )}
-                      <button
-                        type="button"
-                        className="admin-reply-edit-btn"
+                      <div className="admin-saved-reply-text">{item.adminReply}</div>
+                    </div>
+                  ) : (
+                    /* No reply yet: Primary "Reply" button */
+                    <div className="admin-reply-trigger">
+                      <Button
+                        variant="primary"
+                        size="sm"
                         onClick={() => {
                           setReplyingId(item._id);
-                          setReplyDraft(item.adminReply || "");
+                          setReplyDraft("");
                           setReplyError(null);
                         }}
                       >
-                        Edit reply
-                      </button>
+                        Reply
+                      </Button>
                     </div>
-                    <div className="admin-reply-content">{item.adminReply}</div>
-                  </div>
-                ) : (
-                  <div className="admin-reply-trigger-wrap">
-                    <button
-                      type="button"
-                      className="admin-reply-trigger-btn"
-                      onClick={() => {
-                        setReplyingId(item._id);
-                        setReplyDraft("");
-                        setReplyError(null);
-                      }}
-                    >
-                      <MessageSquareText size={13} aria-hidden="true" />
-                      <span>Reply</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* Footer Meta */}
-              <div className="feedback-card-footer">
-                <div className="feedback-user-info">
-                  <span>From:</span>
-                  <span className="feedback-user-email">
-                    {item.userId?.email || item.userId?.username || "Authenticated user"}
-                  </span>
-                  {item.contactEmail && (
-                    <span className="feedback-contact-email" title="Direct contact email provided by user">
-                      <Mail size={12} aria-hidden="true" />
-                      <span>{item.contactEmail}</span>
-                    </span>
                   )}
                 </div>
+              </motion.article>
+            );
+          })}
+        </motion.div>
+      )}
 
-                {item.appVersion && (
-                  <span className="feedback-app-version">v{item.appVersion}</span>
-                )}
-              </div>
-            </article>
-          ))}
+      {/* Pagination: Load more button */}
+      {hasMore && !loading && (
+        <div className="admin-load-more-wrap">
+          <Button
+            variant="secondary"
+            size="md"
+            onClick={() => setVisibleCount((prev) => prev + 10)}
+          >
+            Load more
+          </Button>
         </div>
       )}
     </div>
