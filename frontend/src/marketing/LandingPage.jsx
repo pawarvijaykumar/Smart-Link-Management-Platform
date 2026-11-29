@@ -25,7 +25,6 @@ import {
 } from "lucide-react";
 
 function AnimatedNumber({ target = 0 }) {
-  const isEligibleForPlus = target >= 10;
   const [displayValue, setDisplayValue] = useState(() => {
     if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       return target;
@@ -33,28 +32,18 @@ function AnimatedNumber({ target = 0 }) {
     return 0;
   });
 
-  const [isFinished, setIsFinished] = useState(() => {
-    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return true;
-    }
-    return target <= 0;
-  });
-
   useEffect(() => {
     if (typeof window === "undefined") {
       setDisplayValue(target);
-      setIsFinished(true);
       return;
     }
 
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (prefersReducedMotion || target <= 0) {
       setDisplayValue(target);
-      setIsFinished(true);
       return;
     }
 
-    setIsFinished(false);
     const duration = 600; // ~600ms count-up
     let startTimestamp = null;
     let animId = null;
@@ -70,8 +59,6 @@ function AnimatedNumber({ target = 0 }) {
 
       if (progress < 1) {
         animId = requestAnimationFrame(step);
-      } else {
-        setIsFinished(true);
       }
     };
 
@@ -81,25 +68,9 @@ function AnimatedNumber({ target = 0 }) {
     };
   }, [target]);
 
-  const showPlus = isEligibleForPlus && isFinished;
-
   return (
-    <span style={{ display: "inline-flex", alignItems: "flex-start", justifyContent: "center" }}>
-      <span>{Number(displayValue).toLocaleString()}</span>
-      {showPlus && (
-        <span
-          style={{
-            fontSize: "0.7em",
-            lineHeight: 1,
-            color: "inherit",
-            fontWeight: "inherit",
-            marginLeft: "2px",
-          }}
-          aria-hidden="true"
-        >
-          +
-        </span>
-      )}
+    <span className="stat-number">
+      {Number(displayValue).toLocaleString()}<span className="stat-plus">+</span>
     </span>
   );
 }
@@ -283,7 +254,7 @@ export default function LandingPage({ token, onNavigate }) {
                     </div>
                     <div className="mkt-stat-label">Short links created</div>
                     <p style={{ margin: "8px 0 0", fontSize: "13px", color: "#6F5F4F", lineHeight: 1.45 }}>
-                      Country, device, browser and referrer for every click.
+                      Each link gets its own click analytics and QR code.
                     </p>
                   </div>
 
@@ -293,7 +264,7 @@ export default function LandingPage({ token, onNavigate }) {
                     </div>
                     <div className="mkt-stat-label">Clicks tracked</div>
                     <p style={{ margin: "8px 0 0", fontSize: "13px", color: "#6F5F4F", lineHeight: 1.45 }}>
-                      Generate a QR code for any short link and track scans.
+                      Country, device, browser and referrer recorded for every click.
                     </p>
                   </div>
 
@@ -307,9 +278,6 @@ export default function LandingPage({ token, onNavigate }) {
                         Most clicks from {stats.topCountry}
                       </div>
                     )}
-                    <p style={{ margin: "8px 0 0", fontSize: "13px", color: "#6F5F4F", lineHeight: 1.45 }}>
-                      Add UTM parameters and compare sources side by side.
-                    </p>
                   </div>
                 </>
               ) : (

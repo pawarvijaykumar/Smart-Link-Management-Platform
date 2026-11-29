@@ -932,6 +932,19 @@ html[data-theme="light"] .mkt-hero-soft-frame {
   margin-bottom: 6px !important;
 }
 
+.mkt-stat-number .stat-number {
+  display: inline-block;
+  line-height: 1;
+}
+
+.mkt-stat-number .stat-plus {
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+  line-height: inherit;
+  vertical-align: baseline;
+}
+
 .mkt-stat-label {
   font-size: 14px !important;
   color: #6F5F4F !important;
