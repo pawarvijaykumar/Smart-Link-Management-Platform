@@ -1663,31 +1663,45 @@ button {
   margin: 0;
 }
 
+.heatmap-table thead th,
 .heatmap-hour-header th {
-  padding: 0 0 8px;
-  font-size: 9px;
-  font-weight: 500;
-  color: var(--text-dim);
-  text-align: center;
+  padding: 0 0 8px !important;
+  font-size: 9px !important;
+  font-weight: 500 !important;
+  color: var(--text-dim) !important;
+  text-align: center !important;
   overflow: visible;
   white-space: nowrap;
+  background: transparent !important;
+  border: none !important;
 }
 
+.heatmap-table th.heatmap-day-label,
+.heatmap-table td.heatmap-day-label,
 .heatmap-day-label {
-  width: 44px;
-  min-width: 44px;
-  max-width: 44px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-muted);
-  text-align: right;
-  padding-right: 12px;
-  line-height: 1;
-  white-space: nowrap;
-  box-sizing: border-box;
+  width: 44px !important;
+  min-width: 44px !important;
+  max-width: 44px !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: var(--text-muted) !important;
+  text-align: right !important;
+  padding: 0 12px 0 0 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+  background: transparent !important;
+  border: none !important;
+  vertical-align: middle !important;
 }
 
+.heatmap-table tbody tr:hover {
+  background: transparent !important;
+}
+
+.heatmap-table td.heatmap-cell,
 .heatmap-cell {
+  padding: 0 !important;
   height: 13px;
   min-height: 10px;
   max-height: 16px;
@@ -1957,9 +1971,14 @@ button {
   gap: 12px;
 }
 
+.modal-panel.large .intel-cards-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
 @media (max-width: 768px) {
-  .intel-cards-grid {
-    grid-template-columns: 1fr;
+  .intel-cards-grid,
+  .modal-panel.large .intel-cards-grid {
+    grid-template-columns: 1fr !important;
   }
 }
 
@@ -3715,7 +3734,7 @@ button {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
   .intel-cards-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .three-analytics-row {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -3871,6 +3890,8 @@ button {
     -webkit-backdrop-filter: none !important;
     will-change: auto;
     filter: none;
+    /* CHANGE: Allow topbar content to wrap on narrow mobile screens so the menu, create link and action buttons are never clipped — 2026-11-30 */
+    flex-wrap: wrap;
   }
 
   .btn-mobile-menu-toggle {
@@ -3898,17 +3919,51 @@ button {
     display: flex;
     align-items: center;
     gap: 10px;
-    width: 100%;
+    /* CHANGE: Let left group (hamburger + search) take remaining space instead of forcing full width, so it never pushes action buttons off-screen on mobile — 2026-11-30 */
+    flex: 1;
+    min-width: 0;
   }
 
   .topbar-search-box {
     flex: 1;
     width: auto !important;
+    min-width: 0;
   }
 
   .topbar-actions {
-    width: 100%;
+    /* CHANGE: Don't force full width; keep actions shrinkable and wrapable so Create Link, notifications, help and avatar stay visible on mobile — 2026-11-30 */
+    flex-shrink: 0;
     justify-content: flex-end;
+    gap: 8px;
+  }
+
+  /* CHANGE: Chart container should not clip on mobile; let SVG scale to fit container width — 2026-11-30 */
+  .chart-svg-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+  }
+
+  .chart-svg {
+    width: 100% !important;
+    height: 100% !important;
+    overflow: visible !important;
+  }
+
+  .clicks-overview-fullwidth-section .chart-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+  }
+
+  .chart-empty-placeholder p {
+    max-width: 260px !important;
+    font-size: 12px !important;
+  }
+
+  .chart-empty-placeholder {
+    padding: 16px !important;
+    font-size: 11px !important;
   }
 
   .donuts-grid {
@@ -11409,6 +11464,9 @@ button {
   .header-range-controls {
     width: 100%;
     justify-content: space-between;
+    /* CHANGE: Allow tabs, timeframe label, All Days toggle and refresh button to wrap on narrow mobile so no option is clipped — 2026-11-30 */
+    flex-wrap: wrap;
+    gap: 8px;
   }
 }
 

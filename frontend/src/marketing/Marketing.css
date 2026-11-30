@@ -58,7 +58,10 @@ html[data-theme="dark"] {
 .page {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
+  /* Use clip instead of hidden: clips horizontal overflow without creating
+     a new containing block for position:fixed children (the mobile drawer). */
+  overflow-x: clip;
+  overflow-y: visible;
 }
 
 .page > *:not(.page-bg) {
@@ -68,7 +71,8 @@ html[data-theme="dark"] {
 
 /* Base Wrapper */
 .mkt-wrapper.page {
-  overflow-x: hidden;
+  /* overflow-x: clip already set above; do not add overflow-x: hidden
+     here — that would trap the fixed mobile drawer inside the navbar's 64px box. */
   overflow-y: visible;
   isolation: auto;
 }
@@ -249,11 +253,12 @@ html[data-theme="light"] .mkt-hero-soft-frame {
 
 /* 2. Scrolled Navbar / Non-Hero Pages (Cream Background, Dark Text) */
 .mkt-navbar--scrolled {
-  background: rgba(250, 247, 242, 0.94) !important;
-  backdrop-filter: blur(14px) !important;
-  -webkit-backdrop-filter: blur(14px) !important;
+  background: var(--mkt-bg) !important;
+  /* No backdrop-filter: blurring causes page content to show through the bar. */
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border-bottom: 1px solid rgba(226, 214, 198, 0.9) !important;
-  box-shadow: 0 4px 20px rgba(43, 33, 24, 0.04) !important;
+  box-shadow: 0 1px 4px rgba(43, 33, 24, 0.06) !important;
 }
 
 .mkt-navbar--scrolled .mkt-logo-link {
@@ -506,13 +511,18 @@ html[data-theme="light"] .mkt-hero-soft-frame {
   left: 0;
   right: 0;
   bottom: 0;
+  /* Explicit height so the drawer is never clipped to navbar height */
+  height: calc(100vh - 64px);
+  height: calc(100dvh - 64px);
   background: var(--mkt-bg);
   border-top: 1px solid var(--mkt-border);
   padding: 24px 20px;
   display: flex;
   flex-direction: column;
   gap: 20px;
-  z-index: 99;
+  /* Must sit above page content (docs sidebar z-index: auto, sticky) */
+  z-index: 999;
+  overflow-y: auto;
 }
 
 .mkt-mobile-nav-link {

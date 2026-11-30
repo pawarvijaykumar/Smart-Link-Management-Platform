@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 // CHANGE: Main Dashboard + Sidebar UI Redesign (Dashboard 6 Comparison Mode) — 2026-11-19
 import { ArrowRightLeft, TrendingUp, TrendingDown, Minus } from "lucide-react";
 import SpecularButton from "./components/SpecularButton";
@@ -259,6 +259,22 @@ function ClicksOverviewChart({
   const [internalTimeRange, setInternalTimeRange] = useState(timeRange);
   const activeTimeRange = isControlled ? timeRange : internalTimeRange;
 
+  // Responsive container width for the SVG so the graph fits mobile screens (320px–430px)
+  const chartContainerRef = useRef(null);
+  const [containerWidth, setContainerWidth] = useState(760);
+
+  // CHANGE: Measure chart container width via ResizeObserver so the graph scales on mobile — 2026-11-30
+  useEffect(() => {
+    const el = chartContainerRef.current;
+    if (!el) return;
+    const updateWidth = () =>
+      setContainerWidth(Math.min(760, el.clientWidth || 760));
+    updateWidth();
+    const ro = new ResizeObserver(updateWidth);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   const [comparisonMode, setComparisonMode] = useState(true);
   const [hoveredIndex, setHoveredIndex] = useState(null);
 
@@ -470,8 +486,9 @@ function ClicksOverviewChart({
     };
   }, [normActiveRange, comparisonData, totalPeriodClicks]);
 
-  // Compact, professional graph dimensions (Dashboard 6)
-  const width = 760;
+  // Responsive graph dimensions (Desktop 760px, scales down to fit mobile containers)
+  // CHANGE: width now derived from measured container width instead of hardcoded 760 — 2026-11-30
+  const width = containerWidth || 760;
   const height = 180;
   const padLeft = 40;
   const padRight = 28;
@@ -623,6 +640,7 @@ function ClicksOverviewChart({
         </div>
       ) : hasData ? (
         <div
+          ref={chartContainerRef}
           className="chart-svg-container"
           style={loading ? { opacity: 0.5, pointerEvents: "none", transition: "opacity 0.15s ease" } : undefined}
           onMouseLeave={() => setHoveredIndex(null)}
