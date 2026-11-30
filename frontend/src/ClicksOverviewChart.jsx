@@ -218,9 +218,9 @@ function calculateNiceYAxis(maxVal) {
 }
 
 // -----------------------------------------------------------------------------
-// Helper: Calculate Spline Path from points
+// Helper: Calculate Straight Path from points (no overshoot between days)
 // -----------------------------------------------------------------------------
-function computeMonotoneSpline(points, padLeft, padRight, width, padTop, zeroY) {
+function computeStraightPath(points, padLeft, padRight, width, padTop, zeroY) {
   if (!points || points.length === 0) return { linePath: "", areaPath: "" };
 
   if (points.length === 1) {
@@ -230,61 +230,16 @@ function computeMonotoneSpline(points, padLeft, padRight, width, padTop, zeroY) 
     return { linePath: lp, areaPath: ap };
   }
 
-  if (points.length === 2) {
-    const p0 = points[0];
-    const p1 = points[1];
-    const lp = `M ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} L ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
-    const ap = `${lp} L ${p1.x.toFixed(1)} ${zeroY.toFixed(1)} L ${p0.x.toFixed(1)} ${zeroY.toFixed(1)} Z`;
-    return { linePath: lp, areaPath: ap };
-  }
-
-  const n = points.length;
-  const dx = [];
-  const secants = [];
-
-  for (let i = 0; i < n - 1; i++) {
-    const dX = points[i + 1].x - points[i].x;
-    dx.push(dX);
-    secants.push(dX === 0 ? 0 : (points[i + 1].y - points[i].y) / dX);
-  }
-
-  const m = new Array(n);
-  m[0] = secants[0];
-  m[n - 1] = secants[n - 2];
-
-  for (let i = 1; i < n - 1; i++) {
-    const s0 = secants[i - 1];
-    const s1 = secants[i];
-    if (s0 * s1 <= 0) {
-      m[i] = 0;
-    } else {
-      m[i] = (2 * s0 * s1) / (s0 + s1);
-    }
-  }
-
-  let d = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
-
-  for (let i = 0; i < n - 1; i++) {
-    const p1 = points[i];
-    const p2 = points[i + 1];
-    const dX = dx[i];
-
-    let cp1x = p1.x + dX / 3;
-    let cp1y = p1.y + (m[i] * dX) / 3;
-    let cp2x = p2.x - dX / 3;
-    let cp2y = p2.y - (m[i + 1] * dX) / 3;
-
-    cp1y = Math.min(zeroY, Math.max(padTop, cp1y));
-    cp2y = Math.min(zeroY, Math.max(padTop, cp2y));
-
-    d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+  let linePath = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+  for (let i = 1; i < points.length; i++) {
+    linePath += ` L ${points[i].x.toFixed(1)} ${points[i].y.toFixed(1)}`;
   }
 
   const firstPt = points[0];
   const lastPt = points[points.length - 1];
-  const area = `${d} L ${lastPt.x.toFixed(1)} ${zeroY.toFixed(1)} L ${firstPt.x.toFixed(1)} ${zeroY.toFixed(1)} Z`;
+  const areaPath = `${linePath} L ${lastPt.x.toFixed(1)} ${zeroY.toFixed(1)} L ${firstPt.x.toFixed(1)} ${zeroY.toFixed(1)} Z`;
 
-  return { linePath: d, areaPath: area };
+  return { linePath, areaPath };
 }
 
 // -----------------------------------------------------------------------------
@@ -519,9 +474,9 @@ function ClicksOverviewChart({
   const width = 760;
   const height = 180;
   const padLeft = 40;
-  const padRight = 16;
-  const padTop = 14;
-  const padBottom = 26;
+  const padRight = 28;
+  const padTop = 12;
+  const padBottom = 32;
   const innerW = width - padLeft - padRight;
   const innerH = height - padTop - padBottom;
   const zeroY = height - padBottom;
@@ -563,15 +518,15 @@ function ClicksOverviewChart({
     });
   }, [comparisonMode, comparisonData.previousTrends, points, effectiveMax, innerW, innerH, padLeft, padTop, zeroY]);
 
-  // Current curves
+  // Current straight line segments
   const { linePath, areaPath } = useMemo(() => {
-    return computeMonotoneSpline(points, padLeft, padRight, width, padTop, zeroY);
+    return computeStraightPath(points, padLeft, padRight, width, padTop, zeroY);
   }, [points, padLeft, padRight, width, padTop, zeroY]);
 
-  // Previous curves
+  // Previous straight line segments
   const { linePath: prevLinePath } = useMemo(() => {
     if (!comparisonMode || prevPoints.length === 0) return { linePath: "" };
-    return computeMonotoneSpline(prevPoints, padLeft, padRight, width, padTop, zeroY);
+    return computeStraightPath(prevPoints, padLeft, padRight, width, padTop, zeroY);
   }, [comparisonMode, prevPoints, padLeft, padRight, width, padTop, zeroY]);
 
   const hasData = points.length > 0;
@@ -695,7 +650,7 @@ function ClicksOverviewChart({
                     strokeDasharray={isBaseline ? undefined : "3 3"}
                   />
                   <text
-                    x={padLeft - 10}
+                    x={padLeft - 8}
                     y={yPos + 3.5}
                     fill="var(--text-muted, #8B95A5)"
                     fontSize="10"
@@ -713,8 +668,8 @@ function ClicksOverviewChart({
             {/* Gradient Area Fill (Current Period) */}
             <path d={areaPath} fill="url(#chartAreaGradient)" />
 
-            {/* Previous Period Spline (Dashed curve) */}
-            {showComparison && prevLinePath && (
+            {/* Previous Period Line (Dashed straight segments) */}
+            {showComparison && comparisonData.previousTotal > 0 && prevLinePath && (
               <path
                 d={prevLinePath}
                 fill="none"
@@ -726,7 +681,7 @@ function ClicksOverviewChart({
               />
             )}
 
-            {/* Current Period Spline Line */}
+            {/* Current Period Straight Line */}
             <path
               d={linePath}
               fill="none"
@@ -749,20 +704,20 @@ function ClicksOverviewChart({
               />
             )}
 
-            {/* Previous Period Points (when hovered) */}
+            {/* Previous Period Points (when hovered or dots on each day) */}
             {showComparison &&
+              comparisonData.previousTotal > 0 &&
               prevPoints.map((pt, idx) => {
                 const isHovered = hoveredIndex === idx;
-                if (!isHovered && points.length > 15) return null;
                 return (
                   <circle
                     key={`prev-dot-${idx}`}
                     cx={pt.x}
                     cy={pt.y}
-                    r={isHovered ? 4 : 2}
-                    fill={isHovered ? "#94A3B8" : "transparent"}
+                    r={isHovered ? 4 : 2.5}
+                    fill={isHovered ? "#94A3B8" : "var(--surface)"}
                     stroke="#94A3B8"
-                    strokeWidth={isHovered ? 2 : 1}
+                    strokeWidth={isHovered ? 2 : 1.2}
                     style={{ pointerEvents: "none" }}
                   />
                 );
@@ -813,11 +768,12 @@ function ClicksOverviewChart({
                   {showDateLabel && !isNearClash && (
                     <text
                       x={pt.x}
-                      y={zeroY + 18}
+                      y={zeroY + 10}
+                      dominantBaseline="hanging"
                       fill={isHovered ? "var(--text, #E6EAF0)" : "var(--text-muted, #8B95A5)"}
                       fontWeight={isHovered ? "600" : "500"}
                       fontSize="10"
-                      textAnchor="middle"
+                      textAnchor={idx === 0 ? "start" : idx === points.length - 1 ? "end" : "middle"}
                       fontFamily="var(--font-ui)"
                     >
                       {pt.date}

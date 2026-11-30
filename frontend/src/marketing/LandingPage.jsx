@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import MarketingLayout from "./MarketingLayout";
 import BrowserMockup from "./components/BrowserMockup";
@@ -24,53 +24,64 @@ import {
   Activity,
 } from "lucide-react";
 
-function AnimatedNumber({ target = 0 }) {
-  const [displayValue, setDisplayValue] = useState(() => {
-    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return target;
-    }
-    return 0;
-  });
+function StatsCountUp({ target = 0, start = false, forceFinal = false }) {
+  const targetVal = Number(target) || 0;
+  const [displayValue, setDisplayValue] = useState(0);
+  const [isFinished, setIsFinished] = useState(false);
+  const animFrameRef = useRef(null);
 
   useEffect(() => {
-    if (typeof window === "undefined") {
-      setDisplayValue(target);
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReducedMotion || forceFinal) {
+      setDisplayValue(targetVal);
+      setIsFinished(true);
       return;
     }
 
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReducedMotion || target <= 0) {
-      setDisplayValue(target);
+    if (!start) {
+      setDisplayValue(0);
+      setIsFinished(false);
       return;
     }
 
-    const duration = 600; // ~600ms count-up
-    let startTimestamp = null;
-    let animId = null;
+    const duration = 1200; // 1.2s ease-out (ReactBits CountUp standard)
+    let startTime = null;
+
+    // ReactBits CountUp easeOutExpo: t === 1 ? 1 : 1 - Math.pow(2, -10 * t)
+    const easeOutExpo = (t) => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t));
 
     const step = (timestamp) => {
-      if (!startTimestamp) startTimestamp = timestamp;
-      const elapsed = timestamp - startTimestamp;
-      const progress = Math.min(elapsed / duration, 1);
-      const easeOut = 1 - Math.pow(1 - progress, 3);
-      const current = Math.round(easeOut * target);
+      if (!startTime) startTime = timestamp;
+      const progress = Math.min((timestamp - startTime) / duration, 1);
+      const current = Math.round(easeOutExpo(progress) * targetVal);
 
       setDisplayValue(current);
 
       if (progress < 1) {
-        animId = requestAnimationFrame(step);
+        animFrameRef.current = requestAnimationFrame(step);
+      } else {
+        setDisplayValue(targetVal);
+        setIsFinished(true);
       }
     };
 
-    animId = requestAnimationFrame(step);
+    animFrameRef.current = requestAnimationFrame(step);
+
     return () => {
-      if (animId) cancelAnimationFrame(animId);
+      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
     };
-  }, [target]);
+  }, [targetVal, start, forceFinal]);
+
+  const valueToShow = isFinished || forceFinal ? targetVal : displayValue;
 
   return (
-    <span className="stat-number">
-      {Number(displayValue).toLocaleString()}<span className="stat-plus">+</span>
+    <span className="mkt-stat-number-value">
+      {Number(valueToShow).toLocaleString()}
+      <span className="mkt-stat-plus">+</span>
     </span>
   );
 }
@@ -125,6 +136,12 @@ export default function LandingPage({ token, onNavigate }) {
   const [stats, setStats] = useState(null);
   const [loadingStats, setLoadingStats] = useState(true);
 
+  const statsSectionRef = useRef(null);
+  const [statsStarted, setStatsStarted] = useState(false);
+  const [statsFallback, setStatsFallback] = useState(false);
+  const [cardsAnimated, setCardsAnimated] = useState(false);
+  const [removeWillChange, setRemoveWillChange] = useState(false);
+
   useEffect(() => {
     let isMounted = true;
     const fetchStats = async () => {
@@ -149,6 +166,88 @@ export default function LandingPage({ token, onNavigate }) {
     fetchStats();
     return () => {
       isMounted = false;
+    };
+  }, []);
+
+  // IntersectionObserver (threshold 0.4, trigger once) + 1.5s fallback + reduced motion
+  useEffect(() => {
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReducedMotion) {
+      setStatsStarted(true);
+      setStatsFallback(true);
+      setCardsAnimated(true);
+      setRemoveWillChange(true);
+      return;
+    }
+
+    const sectionEl = statsSectionRef.current;
+    if (!sectionEl) return;
+
+    let fallbackTimer = null;
+    let willChangeTimer = null;
+    let hasTriggered = false;
+
+    const triggerAnimation = () => {
+      if (hasTriggered) return;
+      hasTriggered = true;
+      if (fallbackTimer) clearTimeout(fallbackTimer);
+
+      setCardsAnimated(true);
+      setStatsStarted(true);
+
+      // Remove will-change after 400ms card transition completes
+      willChangeTimer = setTimeout(() => {
+        setRemoveWillChange(true);
+      }, 450);
+    };
+
+    // Trigger once with an IntersectionObserver (threshold 0.4)
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry && (entry.isIntersecting || entry.intersectionRatio >= 0.4)) {
+          observer.unobserve(sectionEl);
+          triggerAnimation();
+        }
+      },
+      { threshold: 0.4 }
+    );
+
+    observer.observe(sectionEl);
+
+    // Fallback: if the animation has not started within 1.5s after the section is visible,
+    // show the final value immediately. The final state must always be opacity 1, no filter, final number.
+    const fallbackObserver = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry && entry.isIntersecting && !fallbackTimer && !hasTriggered) {
+          fallbackTimer = setTimeout(() => {
+            if (!hasTriggered) {
+              hasTriggered = true;
+              observer.unobserve(sectionEl);
+              fallbackObserver.unobserve(sectionEl);
+              setCardsAnimated(true);
+              setStatsStarted(true);
+              setStatsFallback(true);
+              setRemoveWillChange(true);
+            }
+          }, 1500);
+        }
+      },
+      { threshold: 0.01 }
+    );
+
+    fallbackObserver.observe(sectionEl);
+
+    return () => {
+      observer.disconnect();
+      fallbackObserver.disconnect();
+      if (fallbackTimer) clearTimeout(fallbackTimer);
+      if (willChangeTimer) clearTimeout(willChangeTimer);
     };
   }, []);
 
@@ -231,7 +330,11 @@ export default function LandingPage({ token, onNavigate }) {
       {/* REST OF THE PAGE (Cream #faf7f2 background with faint dotted grid) */}
       <div className="mkt-cream-body">
         {/* 2. STATS / HIGHLIGHTS STRIP */}
-        <section className="mkt-stats-strip" aria-label="Platform metrics and highlights">
+        <section
+          ref={statsSectionRef}
+          className="mkt-stats-strip"
+          aria-label="Platform metrics and highlights"
+        >
           <style>{`
             @keyframes mkt-stat-pulse {
               0%, 100% { opacity: 0.4; }
@@ -248,33 +351,57 @@ export default function LandingPage({ token, onNavigate }) {
                 </>
               ) : hasValidStats ? (
                 <>
-                  <div className="mkt-stat-item">
+                  <div
+                    className={`mkt-stat-item ${
+                      cardsAnimated ? "is-visible" : "is-hidden"
+                    } ${removeWillChange ? "animation-ended" : ""}`}
+                  >
                     <div className="mkt-stat-number">
-                      <AnimatedNumber target={stats.linksCreated} />
+                      <StatsCountUp
+                        target={stats.linksCreated}
+                        start={statsStarted}
+                        forceFinal={statsFallback}
+                      />
                     </div>
                     <div className="mkt-stat-label">Short links created</div>
-                    <p style={{ margin: "8px 0 0", fontSize: "13px", color: "#6F5F4F", lineHeight: 1.45 }}>
+                    <p className="mkt-stat-subtext" style={{ margin: "8px 0 0", fontSize: "13px", lineHeight: 1.45 }}>
                       Each link gets its own click analytics and QR code.
                     </p>
                   </div>
 
-                  <div className="mkt-stat-item">
+                  <div
+                    className={`mkt-stat-item ${
+                      cardsAnimated ? "is-visible" : "is-hidden"
+                    } ${removeWillChange ? "animation-ended" : ""}`}
+                  >
                     <div className="mkt-stat-number">
-                      <AnimatedNumber target={stats.clicksTracked} />
+                      <StatsCountUp
+                        target={stats.clicksTracked}
+                        start={statsStarted}
+                        forceFinal={statsFallback}
+                      />
                     </div>
                     <div className="mkt-stat-label">Clicks tracked</div>
-                    <p style={{ margin: "8px 0 0", fontSize: "13px", color: "#6F5F4F", lineHeight: 1.45 }}>
+                    <p className="mkt-stat-subtext" style={{ margin: "8px 0 0", fontSize: "13px", lineHeight: 1.45 }}>
                       Country, device, browser and referrer recorded for every click.
                     </p>
                   </div>
 
-                  <div className="mkt-stat-item">
+                  <div
+                    className={`mkt-stat-item ${
+                      cardsAnimated ? "is-visible" : "is-hidden"
+                    } ${removeWillChange ? "animation-ended" : ""}`}
+                  >
                     <div className="mkt-stat-number">
-                      <AnimatedNumber target={stats.countriesReached} />
+                      <StatsCountUp
+                        target={stats.countriesReached}
+                        start={statsStarted}
+                        forceFinal={statsFallback}
+                      />
                     </div>
                     <div className="mkt-stat-label">Countries reached</div>
                     {stats.topCountry && (
-                      <div style={{ fontSize: "12px", fontWeight: "600", color: "#7A4A2B", marginTop: "4px" }}>
+                      <div className="mkt-stat-top-country" style={{ fontSize: "12px", fontWeight: "600", marginTop: "4px" }}>
                         Most clicks from {stats.topCountry}
                       </div>
                     )}
@@ -282,7 +409,11 @@ export default function LandingPage({ token, onNavigate }) {
                 </>
               ) : (
                 <>
-                  <div className="mkt-stat-item">
+                  <div
+                    className={`mkt-stat-item ${
+                      cardsAnimated ? "is-visible" : "is-hidden"
+                    } ${removeWillChange ? "animation-ended" : ""}`}
+                  >
                     <h3 style={{ fontSize: "18px", fontWeight: "700", marginBottom: "8px" }}>
                       Per-click analytics
                     </h3>
@@ -291,7 +422,11 @@ export default function LandingPage({ token, onNavigate }) {
                     </p>
                   </div>
 
-                  <div className="mkt-stat-item">
+                  <div
+                    className={`mkt-stat-item ${
+                      cardsAnimated ? "is-visible" : "is-hidden"
+                    } ${removeWillChange ? "animation-ended" : ""}`}
+                  >
                     <h3 style={{ fontSize: "18px", fontWeight: "700", marginBottom: "8px" }}>
                       QR codes
                     </h3>
@@ -300,7 +435,11 @@ export default function LandingPage({ token, onNavigate }) {
                     </p>
                   </div>
 
-                  <div className="mkt-stat-item">
+                  <div
+                    className={`mkt-stat-item ${
+                      cardsAnimated ? "is-visible" : "is-hidden"
+                    } ${removeWillChange ? "animation-ended" : ""}`}
+                  >
                     <h3 style={{ fontSize: "18px", fontWeight: "700", marginBottom: "8px" }}>
                       Campaign tracking
                     </h3>

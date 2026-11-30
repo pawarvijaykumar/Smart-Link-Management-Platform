@@ -548,7 +548,7 @@ function YearlyActivityGraph({ history = [], dailyTrends = [], totalClicks = 0 }
 }
 
 // -----------------------------------------------------------------------------
-// Component: SmartTrafficSection (Spike Alerts & 4 Intel Cards)
+// Component: SmartTrafficSection (Spike Alerts & Intel Cards)
 // -----------------------------------------------------------------------------
 function SmartTrafficSection({ intelligence }) {
   const defaultCards = [
@@ -569,19 +569,11 @@ function SmartTrafficSection({ intelligence }) {
       type: "neutral",
     },
     {
-      id: "peak_window",
-      title: "Peak Engagement (IST)",
-      icon: <Calendar size={14} style={{ color: "var(--accent)" }} />,
-      headline: "Timing Unidentified",
-      detail: "Active engagement hours in Indian Standard Time will be calculated with incoming traffic.",
-      type: "neutral",
-    },
-    {
-      id: "action_tip",
-      title: "Actionable Strategy",
-      icon: <TrendingUp size={14} style={{ color: "var(--accent)" }} />,
-      headline: "Optimal Sharing Window",
-      detail: "Distribute your short link across channels to generate actionable engagement insights.",
+      id: "best_time_to_share",
+      title: "Best Time to Share",
+      icon: <Clock size={14} style={{ color: "var(--accent)" }} />,
+      headline: "Best time to share: 12:00 AM - 1:00 AM IST",
+      detail: "Schedule important shares and campaigns during your peak traffic window for maximum visibility.",
       type: "tip",
     },
   ];
@@ -593,18 +585,49 @@ function SmartTrafficSection({ intelligence }) {
     description: "Monitoring incoming traffic velocity and patterns.",
   };
 
-  const rawCards = intelligence?.cards && intelligence.cards.length > 0 ? intelligence.cards : defaultCards;
-  const displayCards = defaultCards.map((fallback, idx) => {
-    const raw = rawCards[idx] || rawCards.find((c) => c.id === fallback.id);
-    return {
-      id: fallback.id,
-      title: raw?.title || fallback.title,
-      icon: raw?.icon || fallback.icon,
-      headline: raw?.headline || fallback.headline,
-      detail: raw?.detail || fallback.detail,
-      type: raw?.type || fallback.type,
-    };
-  });
+  const rawCards = intelligence?.cards && intelligence.cards.length > 0 ? intelligence.cards : [];
+  const trafficCard = rawCards.find((c) => c.id === "traffic_status");
+  const audienceCard = rawCards.find((c) => c.id === "audience_platform");
+  const peakCard = rawCards.find((c) => c.id === "peak_window");
+  const actionCard = rawCards.find((c) => c.id === "action_tip");
+
+  const rawTimeWindow = intelligence?.peakTime?.timeWindow || peakCard?.headline;
+  const hasDetectedTime = Boolean(
+    rawTimeWindow &&
+    rawTimeWindow !== "Timing Unidentified" &&
+    rawTimeWindow !== "No peak window detected" &&
+    rawTimeWindow !== "No peak window"
+  );
+  const formattedWindow = hasDetectedTime ? rawTimeWindow.replace(/–/g, "-") : "12:00 AM - 1:00 AM IST";
+
+  const displayCards = [
+    {
+      id: "traffic_status",
+      title: trafficCard?.title || defaultCards[0].title,
+      icon: <Activity size={14} style={{ color: "var(--accent)" }} />,
+      headline: trafficCard?.headline || defaultCards[0].headline,
+      detail: trafficCard?.detail || defaultCards[0].detail,
+      type: trafficCard?.type || defaultCards[0].type,
+    },
+    {
+      id: "audience_platform",
+      title: audienceCard?.title || defaultCards[1].title,
+      icon: <Smartphone size={14} style={{ color: "var(--accent)" }} />,
+      headline: audienceCard?.headline || defaultCards[1].headline,
+      detail: audienceCard?.detail || defaultCards[1].detail,
+      type: audienceCard?.type || defaultCards[1].type,
+    },
+    {
+      id: "best_time_to_share",
+      title: "Best Time to Share",
+      icon: <Clock size={14} style={{ color: "var(--accent)" }} />,
+      headline: `Best time to share: ${formattedWindow}`,
+      detail: hasDetectedTime
+        ? (actionCard?.detail || peakCard?.detail || `Most clicks occur during this window. Schedule important shares and campaigns here for maximum visibility.`)
+        : (actionCard?.detail || defaultCards[2].detail),
+      type: "tip",
+    },
+  ];
 
   return (
     <div className="intelligence-section">
