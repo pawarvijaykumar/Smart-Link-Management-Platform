@@ -130,6 +130,12 @@ const userSchema = new mongoose.Schema(
         },
       },
     ],
+    clerkId: {
+      type: String,
+      unique: true,
+      sparse: true,
+      index: true,
+    },
   },
   {
     timestamps: true,

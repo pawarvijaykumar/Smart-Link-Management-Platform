@@ -16,6 +16,7 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@clerk/backend": "^3.34.0",
     "bcrypt": "^6.0.0",
     "cloudinary": "^2.11.0",
     "cookie-parser": "^1.4.7",
@@ -29,6 +30,7 @@
     "mongoose": "^9.11.0",
     "multer": "^2.4.0",
     "nodemailer": "^10.1.7",
-    "pdfkit": "^0.20.2"
+    "pdfkit": "^0.20.2",
+    "svix": "^2.11.2"
   }
 }
