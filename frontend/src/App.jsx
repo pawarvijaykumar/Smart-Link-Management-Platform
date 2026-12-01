@@ -3459,6 +3459,28 @@ function App() {
     });
   }, []);
 
+  // CHANGE: Ensure My Links navigation opens dashboard overview and waits for AnimatePresence before scrolling — 2026-12-01
+  const navigateToLinksSection = useCallback(() => {
+    setIsMobileMenuOpen(false);
+    setActiveView("dashboard");
+    setDashboardTab("overview");
+
+    let attempts = 0;
+    const scrollWhenReady = () => {
+      const tableEl =
+        document.querySelector(".recent-links-fullwidth-section .links-table-card") ||
+        document.querySelector(".links-table-card");
+      if (tableEl) {
+        tableEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else if (attempts < 15) {
+        attempts += 1;
+        setTimeout(scrollWhenReady, 40);
+      }
+    };
+
+    setTimeout(scrollWhenReady, 60);
+  }, []);
+
   // Auto-collapse sidebar below 1100px screen width and close mobile menu if screen widened
   useEffect(() => {
     const handleResize = () => {
@@ -5052,19 +5074,7 @@ function App() {
             <button
               type="button"
               className="nav-item quick-action"
-              onClick={() => {
-                setIsMobileMenuOpen(false);
-                if (activeView !== "dashboard") {
-                  setActiveView("dashboard");
-                  setTimeout(() => {
-                    const tableEl = document.querySelector(".links-table-card");
-                    if (tableEl) tableEl.scrollIntoView({ behavior: "smooth" });
-                  }, 60);
-                } else {
-                  const tableEl = document.querySelector(".links-table-card");
-                  if (tableEl) tableEl.scrollIntoView({ behavior: "smooth" });
-                }
-              }}
+              onClick={navigateToLinksSection}
               title={isSidebarCollapsed ? "My Links" : undefined}
               data-tooltip="My Links"
               aria-label="My Links"
@@ -5577,11 +5587,14 @@ function App() {
             </div>
 
             {/* 3. Create link primary button */}
+            {/* CHANGE: Add accessible label and title for mobile icon-only Create link button — 2026-12-01 */}
             <Button
               variant="primary"
               size="md"
               icon={Plus}
               className="btn-create-primary"
+              aria-label="Create link"
+              title="Create link"
               onClick={() => {
                 setShowCreateModal(true);
                 setCreateSuccessLink(null);
@@ -5658,16 +5671,20 @@ function App() {
                     })}
                   </div>
 
-                  <span className="header-range-label">Timeframe:</span>
-                  <TimeRangeToggle
-                    value={timeRange}
-                    onChange={handleGlobalRangeChange}
-                    ariaLabel="Dashboard timeframe"
-                  />
+                  {/* CHANGE: Group timeframe label with toggle so they stay paired when wrapping on mobile — 2026-12-01 */}
+                  <div className="header-timeframe-group">
+                    <span className="header-range-label">Timeframe:</span>
+                    <TimeRangeToggle
+                      value={timeRange}
+                      onChange={handleGlobalRangeChange}
+                      ariaLabel="Dashboard timeframe"
+                    />
+                  </div>
                   <Button
                     variant="ghost"
                     size="sm"
                     icon={RefreshCw}
+                    className="header-refresh-btn"
                     onClick={() => {
                       fetchDashboardAnalytics(apiRange);
                     }}
@@ -6502,16 +6519,7 @@ function App() {
         onToggleTheme={() => setTheme((effectiveTheme || theme) === "dark" ? "light" : "dark")}
         onNavigateView={(view) => {
           if (view === "links") {
-            if (activeView !== "dashboard") {
-              setActiveView("dashboard");
-              setTimeout(() => {
-                const tableEl = document.querySelector(".links-table-card");
-                if (tableEl) tableEl.scrollIntoView({ behavior: "smooth" });
-              }, 80);
-            } else {
-              const tableEl = document.querySelector(".links-table-card");
-              if (tableEl) tableEl.scrollIntoView({ behavior: "smooth" });
-            }
+            navigateToLinksSection();
           } else {
             setActiveView(view);
           }

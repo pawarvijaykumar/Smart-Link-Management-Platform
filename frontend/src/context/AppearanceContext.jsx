@@ -4,6 +4,12 @@ import axios from "axios";
 export const PUBLIC_MODE_KEY = "smartlink_public_mode";
 export const getUserAppearanceKey = (userId) => (userId ? `smartlink_appearance_${userId}` : null);
 
+// API base URL — single source of truth, matches the rest of the app (never the Vite port)
+const API_BASE =
+  import.meta.env.VITE_API_BASE_URL ||
+  import.meta.env.VITE_API_URL ||
+  "http://localhost:5000";
+
 // Cleanup legacy global storage keys
 try {
   if (typeof localStorage !== "undefined") {
@@ -331,11 +337,11 @@ export const AppearanceProvider = ({ children }) => {
     if (authToken) {
       try {
         const res = await axios
-          .get("/api/v1/users/preferences", {
+          .get(`${API_BASE}/api/v1/users/preferences`, {
             headers: { Authorization: `Bearer ${authToken}` },
           })
           .catch(() =>
-            axios.get("http://localhost:5000/api/v1/users/preferences", {
+            axios.get(`${API_BASE}/api/v1/users/preferences`, {
               headers: { Authorization: `Bearer ${authToken}` },
             })
           );
@@ -475,12 +481,12 @@ export const AppearanceProvider = ({ children }) => {
               sidebarDefault: next.sidebarDefault,
             };
             axios
-              .patch("/api/v1/users/preferences", payload, {
+              .patch(`${API_BASE}/api/v1/users/preferences`, payload, {
                 headers: { Authorization: `Bearer ${token}` },
               })
               .catch(() => {
                 axios
-                  .patch("http://localhost:5000/api/v1/users/preferences", payload, {
+                  .patch(`${API_BASE}/api/v1/users/preferences`, payload, {
                     headers: { Authorization: `Bearer ${token}` },
                   })
                   .catch(() => {});

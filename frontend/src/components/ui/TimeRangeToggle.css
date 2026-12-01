@@ -144,17 +144,20 @@
     gap: 10px 12px !important;
   }
 
+/* CHANGE: Bump timeframe toggle buttons to 44px touch targets and ensure All option fits alongside 7D/30D on mobile — 2026-12-01 */
   .time-range-toggle {
-    min-height: 48px;
+    min-height: 44px;
     padding: 4px;
     box-sizing: border-box;
   }
 
   .time-range-toggle-btn {
-    height: 40px;
-    min-height: 40px;
+    height: 44px;
+    min-height: 44px;
+    min-width: 52px;
     padding: 0 14px;
     box-sizing: border-box;
+    font-size: 13px;
   }
 
   .campaign-refresh-btn,

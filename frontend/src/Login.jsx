@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
 import { Link2, Activity, Globe, QrCode } from "lucide-react";
-import { GoogleLogin } from "@react-oauth/google";
+import GoogleLoginOnce from "./components/GoogleLoginOnce";
 import { useTheme } from "./context/ThemeContext";
 import SpecularButton from "./components/SpecularButton";
 import PageBackground from "./components/PageBackground";
@@ -858,7 +858,7 @@ function Login({ onLoginSuccess, initialError = "", initialMode = "login", onNav
 
                       {googleClientId && (
                         <div className="auth-google-overlay" aria-hidden="true">
-                          <GoogleLogin
+                          <GoogleLoginOnce
                             onSuccess={handleGoogleSuccess}
                             onError={handleGoogleError}
                             text="continue_with"
@@ -1154,7 +1154,7 @@ function Login({ onLoginSuccess, initialError = "", initialMode = "login", onNav
 
                   {googleClientId && (
                     <div className="auth-google-overlay" aria-hidden="true">
-                      <GoogleLogin
+                      <GoogleLoginOnce
                         onSuccess={handleGoogleSuccess}
                         onError={handleGoogleError}
                         text="continue_with"

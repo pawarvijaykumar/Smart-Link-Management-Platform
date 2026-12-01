@@ -124,8 +124,24 @@ export default function DashboardActivityView({
   const [topLinks, setTopLinks] = useState([]);
   const [loadingTopLinks, setLoadingTopLinks] = useState(true);
 
+  // Mobile stacked layout for tables (< 640px)
+  const [isMobileView, setIsMobileView] = useState(
+    typeof window !== "undefined" ? window.innerWidth < 640 : false
+  );
+
+  useEffect(() => {
+    const onResize = () => setIsMobileView(window.innerWidth < 640);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
   // Hover states for tooltips
   const [tooltipState, setTooltipState] = useState(null);
+
+  // Custom year dropdown state
+  const [yearDropdownOpen, setYearDropdownOpen] = useState(false);
+  const yearDropdownRef = useRef(null);
+  const calendarScrollRef = useRef(null);
 
   const prefersReducedMotion =
     typeof window !== "undefined" &&
@@ -363,6 +379,46 @@ export default function DashboardActivityView({
     setTooltipState((prev) => (prev ? { ...prev, visible: false } : null));
   };
 
+  // Custom year dropdown: open/close, keyboard, outside click
+  const toggleYearDropdown = () => setYearDropdownOpen((prev) => !prev);
+  const closeYearDropdown = () => setYearDropdownOpen(false);
+  const selectYear = (year) => {
+    setSelectedYear(year);
+    setYearDropdownOpen(false);
+  };
+
+  const handleYearDropdownKeyDown = (e) => {
+    if (e.key === "Escape") {
+      closeYearDropdown();
+      e.currentTarget.blur();
+    } else if (e.key === "Enter") {
+      // Already handled by onClick on menu items
+    }
+  };
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    const handleOutsideClick = (event) => {
+      if (
+        yearDropdownOpen &&
+        yearDropdownRef.current &&
+        !yearDropdownRef.current.contains(event.target)
+      ) {
+        closeYearDropdown();
+      }
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, [yearDropdownOpen]);
+
+  // Auto-scroll contribution calendar to most recent weeks on mount / year change
+  useEffect(() => {
+    const el = calendarScrollRef.current;
+    if (el) {
+      el.scrollLeft = el.scrollWidth;
+    }
+  }, [selectedYear]);
+
   // ---------------------------------------------------------------------------
   // 4. Render
   // ---------------------------------------------------------------------------
@@ -453,22 +509,48 @@ export default function DashboardActivityView({
               <label htmlFor="calendar-year-select" className="sr-only">
                 Select Year
               </label>
-              <select
-                id="calendar-year-select"
-                className="calendar-year-select"
-                value={selectedYear}
-                onChange={(e) => setSelectedYear(parseInt(e.target.value, 10))}
+              <div
+                ref={yearDropdownRef}
+                className="year-dropdown"
+                onClick={toggleYearDropdown}
+                onKeyDown={handleYearDropdownKeyDown}
+                role="button"
+                tabIndex={0}
+                aria-expanded={yearDropdownOpen}
+                aria-label="Select year"
               >
-                <option value={currentYear}>{currentYear}</option>
-                <option value={currentYear - 1}>{currentYear - 1}</option>
-              </select>
+                <span className="year-dropdown-value">{selectedYear}</span>
+                <span className="year-dropdown-arrow" aria-hidden="true">
+                  ▾
+                </span>
+              </div>
+              {yearDropdownOpen && (
+                <div className="year-dropdown-menu" role="listbox">
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={selectedYear === currentYear}
+                    onClick={() => selectYear(currentYear)}
+                  >
+                    {currentYear}
+                  </button>
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={selectedYear === currentYear - 1}
+                    onClick={() => selectYear(currentYear - 1)}
+                  >
+                    {currentYear - 1}
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
           <div className="calendar-body-layout">
             {/* Left: 53-Week Grid */}
             <div className="calendar-grid-wrap">
-              <div className="calendar-scroll-area">
+              <div className="calendar-scroll-area" ref={calendarScrollRef}>
                 {/* Month labels on top */}
                 <div className="calendar-month-row" aria-hidden="true">
                   <div className="calendar-weekday-spacer" />
@@ -1101,31 +1183,17 @@ export default function DashboardActivityView({
               </div>
             ) : (
               <div className="toplinks-table-wrap">
-                <table className="toplinks-table">
-                  <thead>
-                    <tr>
-                      <th scope="col" className="th-link">
-                        Link
-                      </th>
-                      <th scope="col" className="th-clicks text-right">
-                        Clicks (7d)
-                      </th>
-                      <th scope="col" className="th-change text-right">
-                        Change
-                      </th>
-                      <th scope="col" className="th-sparkline text-right">
-                        7-day trend
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                {isMobileView ? (
+                  <div className="toplinks-stack">
                     {topLinks.map((item) => {
                       const isUp = item.changePercent > 0;
                       const isDown = item.changePercent < 0;
+                      const hasData =
+                        item.dailySeries && item.dailySeries.some((v) => v > 0);
 
                       const maxPt = Math.max(1, ...(item.dailySeries || [1]));
-                      const svgWidth = 84;
-                      const svgHeight = 22;
+                      const svgWidth = 60;
+                      const svgHeight = 20;
                       const pts = (item.dailySeries || [0, 0, 0, 0, 0, 0, 0]).map(
                         (val, ptIdx) => {
                           const x = (ptIdx / 6) * svgWidth;
@@ -1136,50 +1204,136 @@ export default function DashboardActivityView({
                       const polylinePoints = pts.join(" ");
 
                       return (
-                        <tr key={item._id} className="toplink-row">
-                          <td className="td-link">
+                        <div
+                          key={item._id}
+                          className="toplink-stack-row"
+                          role="row"
+                        >
+                          <div className="stack-row-main">
                             <span className="toplink-code">/{item.shortCode}</span>
-                            <span className="toplink-url" title={item.originalUrl}>
-                              {item.originalUrl}
-                            </span>
-                          </td>
-                          <td className="td-clicks text-right">
                             <span className="clicks-val">{item.clicks}</span>
-                          </td>
-                          <td className="td-change text-right">
+                          </div>
+                          <div className="stack-row-change">
                             <span
                               className={`change-badge ${
                                 isUp ? "change-up" : isDown ? "change-down" : "change-neutral"
                               }`}
                             >
-                              {isUp && <TrendingUp size={12} className="change-icon" />}
-                              {isDown && <TrendingDown size={12} className="change-icon" />}
+                              {isUp && <TrendingUp size={10} className="change-icon" />}
+                              {isDown && <TrendingDown size={10} className="change-icon" />}
                               {isUp ? `+${item.changePercent}%` : `${item.changePercent}%`}
                             </span>
-                          </td>
-                          <td className="td-sparkline text-right">
-                            <svg
-                              className="sparkline-svg"
-                              width={svgWidth}
-                              height={svgHeight}
-                              viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-                              aria-hidden="true"
-                            >
-                              <polyline
-                                fill="none"
-                                stroke="var(--accent)"
-                                strokeWidth="1.75"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                points={polylinePoints}
-                              />
-                            </svg>
-                          </td>
-                        </tr>
+                          </div>
+                          <div className="stack-row-dest">
+                            <span className="toplink-url" title={item.originalUrl}>
+                              {item.originalUrl}
+                            </span>
+                          </div>
+                          {hasData && (
+                            <div className="stack-row-sparkline">
+                              <svg
+                                className="sparkline-svg sparkline-mobile"
+                                width={svgWidth}
+                                height={svgHeight}
+                                viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+                                aria-hidden="true"
+                              >
+                                <polyline
+                                  fill="none"
+                                  stroke="var(--accent)"
+                                  strokeWidth="1.5"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  points={polylinePoints}
+                                />
+                              </svg>
+                            </div>
+                          )}
+                        </div>
                       );
                     })}
-                  </tbody>
-                </table>
+                  </div>
+                ) : (
+                  <table className="toplinks-table">
+                    <thead>
+                      <tr>
+                        <th scope="col" className="th-link">
+                          Link
+                        </th>
+                        <th scope="col" className="th-clicks text-right">
+                          Clicks (7d)
+                        </th>
+                        <th scope="col" className="th-change text-right">
+                          Change
+                        </th>
+                        <th scope="col" className="th-sparkline text-right">
+                          7-day trend
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {topLinks.map((item) => {
+                        const isUp = item.changePercent > 0;
+                        const isDown = item.changePercent < 0;
+
+                        const maxPt = Math.max(1, ...(item.dailySeries || [1]));
+                        const svgWidth = 84;
+                        const svgHeight = 22;
+                        const pts = (item.dailySeries || [0, 0, 0, 0, 0, 0, 0]).map(
+                          (val, ptIdx) => {
+                            const x = (ptIdx / 6) * svgWidth;
+                            const y = svgHeight - (val / maxPt) * (svgHeight - 4) - 2;
+                            return `${x.toFixed(1)},${y.toFixed(1)}`;
+                          }
+                        );
+                        const polylinePoints = pts.join(" ");
+
+                        return (
+                          <tr key={item._id} className="toplink-row">
+                            <td className="td-link">
+                              <span className="toplink-code">/{item.shortCode}</span>
+                              <span className="toplink-url" title={item.originalUrl}>
+                                {item.originalUrl}
+                              </span>
+                            </td>
+                            <td className="td-clicks text-right">
+                              <span className="clicks-val">{item.clicks}</span>
+                            </td>
+                            <td className="td-change text-right">
+                              <span
+                                className={`change-badge ${
+                                  isUp ? "change-up" : isDown ? "change-down" : "change-neutral"
+                                }`}
+                              >
+                                {isUp && <TrendingUp size={12} className="change-icon" />}
+                                {isDown && <TrendingDown size={12} className="change-icon" />}
+                                {isUp ? `+${item.changePercent}%` : `${item.changePercent}%`}
+                              </span>
+                            </td>
+                            <td className="td-sparkline text-right">
+                              <svg
+                                className="sparkline-svg"
+                                width={svgWidth}
+                                height={svgHeight}
+                                viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+                                aria-hidden="true"
+                              >
+                                <polyline
+                                  fill="none"
+                                  stroke="var(--accent)"
+                                  strokeWidth="1.75"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  points={polylinePoints}
+                                />
+                              </svg>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                )}
               </div>
             )}
           </div>

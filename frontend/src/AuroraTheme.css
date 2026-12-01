@@ -1137,6 +1137,13 @@ tbody tr:last-child td {
   }
 }
 
+/* CHANGE: Allow compact 8px topbar horizontal padding below 360px so all header controls keep clean spacing at 320px — 2026-12-01 */
+@media (max-width: 360px) {
+  .topbar {
+    padding: 8px 8px !important;
+  }
+}
+
 /* -----------------------------------------------------------------------------
    15. Global Segmented Controls & Range Pill Harmonization
    ----------------------------------------------------------------------------- */

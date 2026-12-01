@@ -2043,12 +2043,14 @@ button {
    7. Recent Links Table
    ========================================================================== */
 
+/* CHANGE: Keep Recent Links header clear of sticky topbar when navigated via My Links — 2026-12-01 */
 .links-table-card {
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: 20px;
   box-shadow: var(--shadow-sm);
+  scroll-margin-top: 72px;
 }
 
 .table-topbar {
@@ -3853,7 +3855,7 @@ button {
   .sidebar.mobile-open .nav-item,
   .sidebar.collapsed.mobile-open .nav-item {
     justify-content: flex-start !important;
-    padding: 9px 12px !important;
+    padding: 12px 12px !important;
   }
 
   .sidebar.mobile-open .nav-item::after,
@@ -3861,8 +3863,13 @@ button {
     display: none !important;
   }
 
+  /* CHANGE: Ensure drawer close button meets 44px touch target on mobile — 2026-12-01 */
   .sidebar-close-toggle {
     display: grid !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
   }
 
   .main-viewport,
@@ -3874,31 +3881,30 @@ button {
   }
 
   .topbar {
-    position: sticky;
-    top: 0;
-    z-index: 100;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 1000 !important;
     background: var(--bg) !important;
     border-bottom: 1px solid var(--border) !important;
-    margin-top: -20px !important;
-    margin-left: -20px !important;
-    margin-right: -20px !important;
-    margin-bottom: 0 !important;
-    padding: 10px 20px !important;
-    min-height: 56px;
+    margin: 0 !important;
+    padding: 8px 12px !important;
+    min-height: 48px !important;
     height: auto !important;
+    gap: 8px !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     will-change: auto;
     filter: none;
-    /* CHANGE: Allow topbar content to wrap on narrow mobile screens so the menu, create link and action buttons are never clipped — 2026-11-30 */
-    flex-wrap: wrap;
+    flex-wrap: nowrap !important;
   }
 
   .btn-mobile-menu-toggle {
     display: grid !important;
     place-items: center;
-    width: 40px;
-    height: 40px;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
     background: var(--surface) !important;
     border: 1px solid var(--border) !important;
     border-radius: 8px;
@@ -3916,25 +3922,115 @@ button {
   }
 
   .topbar-left-group {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    /* CHANGE: Let left group (hamburger + search) take remaining space instead of forcing full width, so it never pushes action buttons off-screen on mobile — 2026-11-30 */
-    flex: 1;
-    min-width: 0;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    flex: 1 !important;
+    min-width: 0 !important;
+    flex-wrap: nowrap !important;
   }
 
+  /* CHANGE: Compact mobile search box to exact 44x44 icon button so it never overlaps Help button at 320px — 2026-12-01 */
   .topbar-search-box {
-    flex: 1;
-    width: auto !important;
-    min-width: 0;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0 !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    padding: 0 !important;
+    flex-shrink: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .topbar-search-box .search-box-icon {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    flex-shrink: 0 !important;
+    cursor: pointer !important;
+  }
+
+  .topbar-search-box .topbar-search-field,
+  .topbar-search-box .ui-input-shortcut {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    opacity: 0 !important;
   }
 
   .topbar-actions {
-    /* CHANGE: Don't force full width; keep actions shrinkable and wrapable so Create Link, notifications, help and avatar stay visible on mobile — 2026-11-30 */
-    flex-shrink: 0;
-    justify-content: flex-end;
-    gap: 8px;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    flex-shrink: 0 !important;
+    flex-wrap: nowrap !important;
+  }
+
+  /* CHANGE: Scope 44x44 icon rule to .topbar-icon-btn only so dropdown buttons and tablet Create link text are not squashed — 2026-12-01 */
+  .topbar-actions .topbar-icon-btn {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    padding: 0 !important;
+    display: grid !important;
+    place-items: center !important;
+    flex-shrink: 0 !important;
+    font-size: 14px !important;
+  }
+
+  .topbar-actions .topbar-avatar-wrapper {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .topbar-actions .topbar-user-avatar {
+    width: 32px !important;
+    height: 32px !important;
+    font-size: 14px !important;
+  }
+
+  .topbar-actions .topbar-online-dot {
+    bottom: 5px !important;
+    right: 5px !important;
+  }
+
+  .topbar-actions .btn-create-primary {
+    min-height: 44px !important;
+    height: 44px !important;
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+    background: var(--primary) !important;
+    border: 1px solid var(--primary) !important;
+    border-radius: 8px !important;
+    color: var(--on-primary) !important;
+  }
+
+  .topbar-actions .btn-create-primary svg {
+    width: 18px !important;
+    height: 18px !important;
+    color: var(--on-primary) !important;
+    flex-shrink: 0 !important;
+  }
+
+  .topbar-actions .btn-create-primary:hover {
+    background: var(--primary-hover) !important;
+    border-color: var(--primary-hover) !important;
   }
 
   /* CHANGE: Chart container should not clip on mobile; let SVG scale to fit container width — 2026-11-30 */
@@ -3985,7 +4081,44 @@ button {
     margin-left: -16px !important;
     margin-right: -16px !important;
     margin-bottom: 0 !important;
-    padding: 10px 16px !important;
+    padding: 8px 12px !important;
+  }
+}
+
+/* CHANGE: Hide Button label (.ui-btn-label) on narrow mobile so Create link button is crisp 44x44 icon without clipped text — 2026-12-01 */
+@media (max-width: 560px) {
+  .topbar-actions .btn-create-primary {
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    display: grid !important;
+    place-items: center !important;
+    overflow: hidden !important;
+  }
+
+  .topbar-actions .btn-create-primary .ui-btn-label,
+  .topbar-actions .btn-create-primary .create-link-label {
+    display: none !important;
+  }
+}
+
+/* CHANGE: Tighten topbar gaps below 360px so all 6 mobile header controls fit at 320px without overlap — 2026-12-01 */
+@media (max-width: 360px) {
+  .topbar {
+    padding: 8px 8px !important;
+    gap: 4px !important;
+  }
+
+  .topbar-left-group,
+  .topbar-actions {
+    gap: 4px !important;
+  }
+
+  .topbar-actions .topbar-avatar-wrapper {
+    margin-left: 2px !important;
   }
 }
 
@@ -11296,6 +11429,11 @@ button {
   box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.08));
 }
 
+/* CHANGE: Transparent wrapper on desktop so header-timeframe-group preserves exact desktop layout — 2026-12-01 */
+.header-timeframe-group {
+  display: contents;
+}
+
 .header-range-label {
   font-size: 11px;
   font-weight: 600;
@@ -11464,9 +11602,46 @@ button {
   .header-range-controls {
     width: 100%;
     justify-content: space-between;
-    /* CHANGE: Allow tabs, timeframe label, All Days toggle and refresh button to wrap on narrow mobile so no option is clipped — 2026-11-30 */
+    /* CHANGE: Keep Overview/Activity + Refresh on row 1 and Timeframe label + 7D/30D/All on row 2 without pill overhang — 2026-12-01 */
     flex-wrap: wrap;
+    gap: 10px 8px;
+  }
+
+  .header-range-controls .tab-sliding-pill-wrap {
+    order: 1;
+  }
+
+  .header-range-controls .header-refresh-btn {
+    order: 2;
+    margin-left: auto;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .header-range-controls .header-timeframe-group {
+    order: 3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: 8px;
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .header-range-controls .time-range-toggle {
+    min-height: 44px !important;
+    height: auto !important;
+    padding: 4px !important;
+    border-radius: 10px !important;
+  }
+
+  .header-range-controls .time-range-toggle-btn {
+    min-height: 44px !important;
+    height: 44px !important;
+    min-width: 52px !important;
+    padding: 0 12px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
   }
 }
 

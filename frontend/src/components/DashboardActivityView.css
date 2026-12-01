@@ -1193,3 +1193,712 @@
     transition: none !important;
   }
 }
+
+/* ==========================================================================
+   Mobile-First Overrides (360px–430px target, < 640px stacked tables)
+   ========================================================================== */
+
+/* --- Custom year dropdown (replaces native <select>) --- */
+.calendar-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.year-dropdown {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 10px;
+  background: var(--surface-2, rgba(255, 255, 255, 0.05));
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+  border-radius: 6px;
+  color: var(--text-primary, #ffffff);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+}
+
+[data-theme="light"] .year-dropdown {
+  background: #f9fafb;
+  border-color: #d1d5db;
+  color: #111827;
+}
+
+.year-dropdown:hover {
+  background: var(--surface-hover, rgba(255, 255, 255, 0.08));
+  border-color: var(--border-hover, var(--accent));
+}
+
+.year-dropdown[aria-expanded="true"] {
+  border-radius: 6px 6px 0 0;
+  border-bottom-color: transparent;
+}
+
+.year-dropdown-arrow {
+  font-size: 12px;
+  line-height: 1;
+}
+
+.year-dropdown-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: 200px;
+  overflow-y: auto;
+  background: var(--surface-1, #12141a);
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+  border-top: none;
+  border-radius: 0 0 6px 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+}
+
+[data-theme="light"] .year-dropdown-menu {
+  background: #ffffff;
+  border-color: #d1d5db;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.year-dropdown-menu button[role="option"] {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 12px;
+  background: transparent;
+  border: none;
+  color: var(--text-primary, #ffffff);
+  font-size: 14px;
+  cursor: pointer;
+  text-align: left;
+  outline: none;
+}
+
+[data-theme="light"] .year-dropdown-menu button[role="option"] {
+  color: #111827;
+}
+
+.year-dropdown-menu button[role="option"]:hover {
+  background: var(--surface-2, rgba(255, 255, 255, 0.05));
+}
+
+[data-theme="light"] .year-dropdown-menu button[role="option"]:hover {
+  background: #f3f4f6;
+}
+
+.year-dropdown-menu button[role="option"][aria-selected="true"] {
+  background: var(--accent-soft, rgba(122, 74, 43, 0.15));
+  color: var(--accent, #7A4A2B);
+  font-weight: 700;
+}
+
+[data-theme="light"] .year-dropdown-menu button[role="option"][aria-selected="true"] {
+  background: rgba(122, 74, 43, 0.1);
+  color: #7A4A2B;
+}
+
+.year-dropdown-menu button[role="option"]:focus-visible {
+  outline: 2px solid var(--accent, #7A4A2B);
+  outline-offset: 2px;
+}
+
+/* --- Contribution calendar: month labels every second under 520px --- */
+@media (max-width: 519px) {
+  .calendar-month-label:nth-child(even) {
+    display: none;
+  }
+  .calendar-month-label {
+    font-size: 10px !important;
+  }
+}
+
+/* Calendar grid: overflow-x auto, scrolled to recent weeks on mount/year change */
+.calendar-grid-wrap {
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  scrollbar-width: thin;
+}
+
+.calendar-scroll-area {
+  display: inline-flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  min-width: auto !important;
+}
+
+.calendar-weekday-labels {
+  font-size: 10px !important;
+  line-height: 13px !important;
+}
+
+.calendar-weekday-labels span {
+  font-size: 10px !important;
+}
+
+/* Act cells: readable size on mobile */
+.act-cal-cell {
+  width: 12px !important;
+  height: 12px !important;
+}
+
+@media (max-width: 430px) {
+  .act-cal-cell {
+    width: 11px !important;
+    height: 11px !important;
+  }
+}
+
+/* --- Calendar stats: 3-col row above grid on screens wider than 360px --- */
+@media (max-width: 960px) {
+  .calendar-body-layout {
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+  .calendar-stats-col {
+    width: 100% !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    padding-left: 0 !important;
+    padding-top: 14px !important;
+    border-left: none !important;
+    border-top: 1px solid var(--border, rgba(255, 255, 255, 0.08)) !important;
+  }
+}
+
+@media (min-width: 361px) and (max-width: 960px) {
+  .calendar-stats-col {
+    flex-direction: row !important;
+  }
+}
+
+@media (max-width: 360px) {
+  .calendar-stats-col {
+    flex-direction: column !important;
+    gap: 10px !important;
+  }
+}
+
+/* --- Top links stacked layout on mobile (< 640px) --- */
+.toplinks-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.toplink-stack-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--surface-2, rgba(255, 255, 255, 0.03));
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.05));
+  border-radius: 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+[data-theme="light"] .toplink-stack-row {
+  background: #f9fafb;
+  border-color: #f3f4f6;
+}
+
+.stack-row-main {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.toplink-code {
+  font-weight: 600;
+  font-family: ui-monospace, monospace;
+  color: var(--primary);
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.clicks-val {
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--text-primary, #ffffff);
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+[data-theme="light"] .clicks-val {
+  color: #111827;
+}
+
+.stack-row-change {
+  flex-shrink: 0;
+}
+
+.change-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.change-up {
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.1);
+}
+
+.change-down {
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.1);
+}
+
+.change-neutral {
+  color: var(--text-muted, #71717a);
+  background: var(--surface-2, rgba(255, 255, 255, 0.04));
+}
+
+.change-icon {
+  flex-shrink: 0;
+}
+
+.stack-row-dest {
+  flex: 1;
+  min-width: 0;
+  margin: 6px 0 0 0;
+}
+
+.toplink-url {
+  font-size: 13px;
+  color: var(--text-muted, #71717a);
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.4;
+}
+
+[data-theme="light"] .toplink-url {
+  color: #6b7280;
+}
+
+.stack-row-sparkline {
+  flex-shrink: 0;
+  margin-left: 8px;
+}
+
+.sparkline-mobile {
+  width: 60px !important;
+  height: 20px !important;
+  display: block !important;
+}
+
+/* --- Clicks by period: bottom padding so axis labels are visible --- */
+.period-chart-area {
+  height: auto !important;
+  min-height: 150px !important;
+  padding-bottom: 24px !important;
+}
+
+.period-chart-area .chart-baseline {
+  margin-bottom: 18px !important;
+}
+
+.period-caption {
+  font-size: 12px;
+  color: var(--text-muted, #71717a);
+  text-align: center;
+  margin-top: 10px;
+}
+
+[data-theme="light"] .period-caption {
+  color: #6b7280;
+}
+
+/* Weekly bars: zero clicks = no tall bar */
+.weekly-zero-tick {
+  width: 100% !important;
+  max-width: 8px !important;
+  height: 2px !important;
+  background: var(--surface-3, rgba(255, 255, 255, 0.15)) !important;
+  border-radius: 1px !important;
+  cursor: default !important;
+}
+
+[data-theme="light"] .weekly-zero-tick {
+  background: #e5e7eb !important;
+}
+
+/* Monthly bars: zero clicks = no tall bar (2px baseline only) */
+.monthly-zero-tick {
+  width: 100% !important;
+  max-width: 24px !important;
+  height: 2px !important;
+  background: var(--surface-3, rgba(255, 255, 255, 0.12)) !important;
+  border-radius: 1px !important;
+}
+
+[data-theme="light"] .monthly-zero-tick {
+  background: #e5e7eb !important;
+}
+
+/* Nov/current month highlight kept via .bar-accent (already in JSX) */
+
+/* --- No horizontal scroll guard --- */
+html {
+  overflow-x: hidden !important;
+}
+
+body {
+  overflow-x: hidden !important;
+}
+
+#root {
+  overflow-x: hidden !important;
+}
+
+.activity-view-container {
+  overflow-x: hidden !important;
+  max-width: 100vw !important;
+}
+
+.toplinks-table-wrap {
+  overflow-x: auto !important;
+  max-width: 100% !important;
+}
+
+.activity-card {
+  max-width: 100% !important;
+  overflow: hidden !important;
+}
+
+/* ==========================================================================
+   Mobile-First Overrides (360px–430px target, < 640px stacked tables)
+   ========================================================================== */
+
+/* --- Custom year dropdown (replaces native <select>) --- */
+.calendar-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.year-dropdown {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 10px;
+  background: var(--surface-2, rgba(255, 255, 255, 0.05));
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+  border-radius: 6px;
+  color: var(--text-primary, #ffffff);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+}
+
+[data-theme="light"] .year-dropdown {
+  background: #f9fafb;
+  border-color: #d1d5db;
+  color: #111827;
+}
+
+.year-dropdown:hover {
+  background: var(--surface-hover, rgba(255, 255, 255, 0.08));
+  border-color: var(--border-hover, var(--accent));
+}
+
+.year-dropdown[aria-expanded="true"] {
+  border-radius: 6px 6px 0 0;
+  border-bottom-color: transparent;
+}
+
+.year-dropdown-arrow {
+  font-size: 12px;
+  line-height: 1;
+}
+
+.year-dropdown-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: 200px;
+  overflow-y: auto;
+  background: var(--surface-1, #12141a);
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+  border-top: none;
+  border-radius: 0 0 6px 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+}
+
+[data-theme="light"] .year-dropdown-menu {
+  background: #ffffff;
+  border-color: #d1d5db;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.year-dropdown-menu button[role="option"] {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 12px;
+  background: transparent;
+  border: none;
+  color: var(--text-primary, #ffffff);
+  font-size: 14px;
+  cursor: pointer;
+  text-align: left;
+  outline: none;
+}
+
+[data-theme="light"] .year-dropdown-menu button[role="option"] {
+  color: #111827;
+}
+
+.year-dropdown-menu button[role="option"]:hover {
+  background: var(--surface-2, rgba(255, 255, 255, 0.05));
+}
+
+[data-theme="light"] .year-dropdown-menu button[role="option"]:hover {
+  background: #f3f4f6;
+}
+
+.year-dropdown-menu button[role="option"][aria-selected="true"] {
+  background: var(--accent-soft, rgba(122, 74, 43, 0.15));
+  color: var(--accent, #7A4A2B);
+  font-weight: 700;
+}
+
+[data-theme="light"] .year-dropdown-menu button[role="option"][aria-selected="true"] {
+  background: rgba(122, 74, 43, 0.1);
+  color: #7A4A2B;
+}
+
+/* No blue highlight anywhere */
+.year-dropdown-menu button[role="option"]:focus-visible {
+  outline: 2px solid var(--accent, #7A4A2B);
+  outline-offset: 2px;
+}
+
+/* --- Contribution calendar: month labels every second under 520px --- */
+@media (max-width: 519px) {
+  .calendar-month-label:nth-child(even) {
+    display: none;
+  }
+
+  .calendar-month-label {
+    font-size: 10px !important;
+  }
+}
+
+/* Calendar grid: overflow-x auto, weekday labels min 10px */
+.calendar-grid-wrap {
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  scrollbar-width: thin;
+}
+
+.calendar-scroll-area {
+  display: inline-flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  min-width: auto !important;
+}
+
+.calendar-weekday-labels {
+  font-size: 10px !important;
+  line-height: 13px !important;
+}
+
+.calendar-weekday-labels span {
+  font-size: 10px !important;
+}
+
+/* Act cells: ensure readable on mobile */
+.act-cal-cell {
+  width: 12px !important;
+  height: 12px !important;
+}
+
+@media (max-width: 430px) {
+  .act-cal-cell {
+    width: 11px !important;
+    height: 11px !important;
+  }
+}
+
+/* --- Top links stacked layout on mobile (< 640px) --- */
+.toplinks-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.toplink-stack-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--surface-2, rgba(255, 255, 255, 0.03));
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.05));
+  border-radius: 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+[data-theme="light"] .toplink-stack-row {
+  background: #f9fafb;
+  border-color: #f3f4f6;
+}
+
+.stack-row-main {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.toplink-code {
+  font-weight: 600;
+  font-family: ui-monospace, monospace;
+  color: var(--primary);
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.clicks-val {
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--text-primary, #ffffff);
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+[data-theme="light"] .clicks-val {
+  color: #111827;
+}
+
+.stack-row-change {
+  flex-shrink: 0;
+}
+
+.change-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.change-up {
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.1);
+}
+
+.change-down {
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.1);
+}
+
+.change-neutral {
+  color: var(--text-muted, #71717a);
+  background: var(--surface-2, rgba(255, 255, 255, 0.04));
+}
+
+.change-icon {
+  flex-shrink: 0;
+}
+
+.stack-row-dest {
+  flex: 1;
+  min-width: 0;
+  margin: 6px 0 0 0;
+}
+
+.toplink-url {
+  font-size: 13px;
+  color: var(--text-muted, #71717a);
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.4;
+}
+
+[data-theme="light"] .toplink-url {
+  color: #6b7280;
+}
+
+.stack-row-sparkline {
+  flex-shrink: 0;
+  margin-left: 8px;
+}
+
+.sparkline-mobile {
+  width: 60px !important;
+  height: 20px !important;
+  display: block !important;
+}
+
+/* --- No horizontal scroll guard --- */
+html {
+  overflow-x: hidden !important;
+}
+
+body {
+  overflow-x: hidden !important;
+}
+
+#root {
+  overflow-x: hidden !important;
+}
+
+.activity-view-container {
+  overflow-x: hidden !important;
+  max-width: 100vw !important;
+}
+
+.toplinks-table-wrap {
+  overflow-x: auto !important;
+  max-width: 100% !important;
+}
+
+.activity-card {
+  max-width: 100% !important;
+  overflow: hidden !important;
+}
