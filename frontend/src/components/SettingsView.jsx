@@ -229,7 +229,7 @@ export default function SettingsView({
 
     setChangingPassword(true);
     try {
-      const activeToken = token || localStorage.getItem("token");
+      const activeToken = token;
       const res = await axios.post(
         `${apiBaseUrl}/api/v1/users/change-password`,
         {

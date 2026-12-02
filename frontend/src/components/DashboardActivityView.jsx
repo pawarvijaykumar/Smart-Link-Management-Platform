@@ -102,9 +102,7 @@ export default function DashboardActivityView({
     import.meta.env.VITE_API_URL ||
     "http://localhost:5000";
 
-  const token =
-    propToken ||
-    (typeof window !== "undefined" ? localStorage.getItem("token") || "" : "");
+  const token = propToken || "";
 
   const todayIST = useMemo(() => getTodayISTStr(), []);
   const currentYear = useMemo(() => parseInt(todayIST.slice(0, 4), 10), [todayIST]);

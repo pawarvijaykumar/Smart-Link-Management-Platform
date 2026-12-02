@@ -1,62 +1,14 @@
-import jwt from "jsonwebtoken";
 import { createClerkClient } from "@clerk/backend";
+import { getAuth, requireAuth } from "@clerk/express";
 import { User } from "../models/user.model.js";
 
 const clerkClient = createClerkClient({
   secretKey: process.env.CLERK_SECRET_KEY,
 });
 
-const verifyJWT = async (req, res, next) => {
+const requireClerkUser = async (req, res, next) => {
   try {
-    const authHeader = req.header("Authorization");
-    const token =
-      authHeader?.replace(/^Bearer\s+/i, "").trim() ||
-      req.cookies?.accessToken;
-
-    if (!token) {
-      return res.status(401).json({
-        success: false,
-        message: "Unauthorized request"
-      });
-    }
-
-    if (!process.env.JWT_SECRET) {
-      console.error("JWT_SECRET is not configured in environment variables");
-      return res.status(500).json({
-        success: false,
-        message: "Authentication service misconfiguration"
-      });
-    }
-
-    const decodedToken = jwt.verify(
-      token,
-      process.env.JWT_SECRET
-    );
-
-    req.user = decodedToken;
-    if (decodedToken && decodedToken.userId && !decodedToken._id) {
-      req.user._id = decodedToken.userId;
-    }
-
-    next();
-
-  } catch (error) {
-    return res.status(401).json({
-      success: false,
-      message: "Invalid or expired token"
-    });
-  }
-};
-
-/**
- * verifyClerkJWT - Verify Clerk session tokens and map to MongoDB user.
- * Sets req.user.userId and req.user._id to the MongoDB ObjectId.
- * Populates req.user.email for admin middleware.
- */
-const verifyClerkJWT = async (req, res, next) => {
-  try {
-    const { auth } = await clerkClient.authenticateRequest(req);
-    const { userId: clerkId, email } = auth;
+    const { userId: clerkId } = getAuth(req);
 
     if (!clerkId) {
       return res.status(401).json({
@@ -66,9 +18,20 @@ const verifyClerkJWT = async (req, res, next) => {
     }
 
     let user = await User.findOne({ clerkId });
+    let clerkEmail = null;
 
-    if (!user && email) {
-      const normalizedEmail = email.toLowerCase().trim();
+    try {
+      const clerkUser = await clerkClient.users.getUser(clerkId);
+      clerkEmail =
+        clerkUser?.primaryEmailAddress?.emailAddress ||
+        clerkUser?.emailAddresses?.find((entry) => entry.id === clerkUser.primaryEmailAddressId)?.emailAddress ||
+        null;
+    } catch {
+      clerkEmail = null;
+    }
+
+    if (!user && clerkEmail) {
+      const normalizedEmail = clerkEmail.toLowerCase().trim();
       user = await User.findOne({ email: normalizedEmail });
 
       if (user) {
@@ -82,6 +45,21 @@ const verifyClerkJWT = async (req, res, next) => {
           user.clerkId = clerkId;
           await user.save();
         }
+      } else {
+        const clerkUser = await clerkClient.users.getUser(clerkId);
+        const firstName = clerkUser?.firstName || "";
+        const lastName = clerkUser?.lastName || "";
+        const username =
+          (firstName && lastName
+            ? `${firstName} ${lastName}`.trim()
+            : clerkEmail?.split("@")[0] || "user") || "user";
+
+        user = await User.create({
+          username,
+          email: clerkEmail,
+          clerkId,
+          password: null,
+        });
       }
     }
 
@@ -98,32 +76,15 @@ const verifyClerkJWT = async (req, res, next) => {
       email: user.email,
     };
 
-    next();
+    return next();
   } catch (error) {
     return res.status(401).json({
       success: false,
-      message: "Invalid or expired Clerk token",
+      message: "Invalid or expired Clerk session",
     });
   }
 };
 
-/**
- * verifyJWTorClerk - Accepts either custom JWT or Clerk session token.
- * Both resolve to the same MongoDB user identity (req.user.userId / req.user._id).
- */
-const verifyJWTorClerk = async (req, res, next) => {
-  // Try Clerk first
-  try {
-    await verifyClerkJWT(req, res, () => {
-      return next();
-    });
-    return;
-  } catch (e) {
-    // Clerk failed, fall through to JWT
-  }
+const requireClerkAuth = [requireAuth(), requireClerkUser];
 
-  // Try JWT
-  verifyJWT(req, res, next);
-};
-
-export { verifyJWT, verifyClerkJWT, verifyJWTorClerk };
+export { requireClerkAuth };

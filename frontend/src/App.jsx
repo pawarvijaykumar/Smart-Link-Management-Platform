@@ -2,6 +2,7 @@ import React, { useEffect, useState, useMemo, useCallback, useRef, Suspense, laz
 import { motion, AnimatePresence } from "motion/react";
 import axios from "axios";
 import Login from "./Login";
+import { HandleSSOCallback, useAuth, useUser, UserButton } from "@clerk/react";
 import ClicksOverviewChart, {
   getTodayISTStr,
   shiftISODate,
@@ -123,26 +124,6 @@ export const API_URL = `${API_BASE_URL}/api/links`;
 const USER_URL = `${API_BASE_URL}/api/v1/users`;
 // CHANGE: Notifications Step 4B — 2026-11-04
 const NOTIFICATION_URL = `${API_BASE_URL}/api/notifications`;
-
-// Single-Flight Token Refresh: ensures only one /refresh-token network request runs at a time
-let refreshPromise = null;
-const requestTokenRefresh = () => {
-  if (!refreshPromise) {
-    refreshPromise = axios
-      .post(`${USER_URL}/refresh-token`, {}, { withCredentials: true })
-      .then((res) => {
-        if (!res.data?.success || !res.data?.token) {
-          throw new Error("Invalid refresh response");
-        }
-        return res.data;
-      })
-      .finally(() => {
-        refreshPromise = null;
-      });
-  }
-  return refreshPromise;
-};
-
 
 // CHANGE: Notifications Step 4D — 2026-11-05
 // Safe helper to format notification createdAt timestamp to Indian Standard Time (IST)
@@ -1506,7 +1487,7 @@ function AccessSettingsModal({
           maxClicks: validatedMaxClicks,
           isPaused: Boolean(isPaused),
         },
-        { headers: { Authorization: `Bearer ${token}` } }
+        { headers: { Authorization: `Bearer ${getAuthToken()}` } }
       );
 
       if (res.data?.success && res.data?.data) {
@@ -3190,22 +3171,34 @@ function QRAnalyticsView({
 // Main Application Component
 // -----------------------------------------------------------------------------
 function App() {
-  // CHANGE: Added persistent session refresh tokens — 2026-10-21
-  const [token, setToken] = useState(() => {
-    try {
-      return localStorage.getItem("token") || "";
-    } catch (_) {
-      return "";
+  const {
+    getToken: getClerkToken,
+    isSignedIn: isClerkSignedIn,
+    signOut,
+  } = useAuth();
+  const { user: clerkUser } = useUser();
+  const [clerkToken, setClerkToken] = useState("");
+  const [token, setToken] = useState("");
+
+  useEffect(() => {
+    if (isClerkSignedIn) {
+      getClerkToken()
+        .then((t) => {
+          setClerkToken(t || "");
+          setToken(t || "");
+        })
+        .catch(() => {
+          setClerkToken("");
+          setToken("");
+        });
+    } else {
+      setClerkToken("");
+      setToken("");
     }
-  });
-  const [user, setUser] = useState(() => {
-    try {
-      const stored = localStorage.getItem("user");
-      return stored ? JSON.parse(stored) : null;
-    } catch (_) {
-      return null;
-    }
-  });
+  }, [isClerkSignedIn, getClerkToken]);
+
+  const getAuthToken = () => clerkToken || token || "";
+  const [user, setUser] = useState(null);
   const [authError, setAuthError] = useState("");
   const [isInitializing, setIsInitializing] = useState(true);
 
@@ -3364,6 +3357,12 @@ function App() {
     } catch (_) {}
     return "/";
   });
+
+  useEffect(() => {
+    if ((currentPath === "/login" || currentPath === "/register") && !getAuthToken()) {
+      setAuthError("");
+    }
+  }, [currentPath]);
 
   const navigateTo = useCallback((path) => {
     try {
@@ -3612,7 +3611,7 @@ function App() {
   const [hasUnreadFeedback, setHasUnreadFeedback] = useState(false);
 
   const checkUnreadFeedback = useCallback(async () => {
-    const activeToken = token || localStorage.getItem("token");
+    const activeToken = getAuthToken();
     if (!activeToken) return;
     try {
       const res = await axios.get(`${API_BASE_URL}/api/feedback/mine`, {
@@ -3625,7 +3624,7 @@ function App() {
   }, [token]);
 
   useEffect(() => {
-    if (!token) return;
+    if (!getAuthToken()) return;
     checkUnreadFeedback();
   }, [token, checkUnreadFeedback]);
 
@@ -3638,12 +3637,11 @@ function App() {
       if (campaignAbortControllerRef.current) {
         campaignAbortControllerRef.current.abort();
       }
-      localStorage.removeItem("token");
-      localStorage.removeItem("user");
       if (resetToDefault) {
         resetToDefault();
       }
       setToken("");
+      setClerkToken("");
       setUser(null);
       setLinks([]);
       setCampaignAnalytics(null);
@@ -3676,6 +3674,9 @@ function App() {
       setHasUnreadFeedback(false);
       setActiveView("dashboard");
       setAuthError(message);
+      if (typeof signOut === "function") {
+        signOut({ redirectUrl: "/login" }).catch(() => {});
+      }
     },
     []
   );
@@ -3713,7 +3714,7 @@ function App() {
         const res = await axios.patch(
           `${API_URL}/${link._id}/toggle-pause`,
           {},
-          { headers: { Authorization: `Bearer ${token}` } }
+          { headers: { Authorization: `Bearer ${getAuthToken()}` } }
         );
         if (res.data?.success && res.data?.data) {
           const updated = res.data.data;
@@ -3752,7 +3753,7 @@ function App() {
       if (!link || !token) return;
       try {
         await axios.delete(`${API_URL}/${link._id}`, {
-          headers: { Authorization: `Bearer ${token}` },
+          headers: { Authorization: `Bearer ${getAuthToken()}` },
         });
         setLinks((prev) => prev.filter((l) => l._id !== link._id));
         setSelectedDrawerLink((prev) => (prev?._id === link._id ? null : prev));
@@ -3773,7 +3774,7 @@ function App() {
         const res = await axios.post(
           `${API_URL}/bulk`,
           { action, linkIds, tag },
-          { headers: { Authorization: `Bearer ${token}` } }
+          { headers: { Authorization: `Bearer ${getAuthToken()}` } }
         );
         if (action === "pause") {
           setLinks((prev) =>
@@ -3819,19 +3820,20 @@ function App() {
   // Handle logout
   const handleLogout = useCallback(async () => {
     try {
-      await axios.post(`${USER_URL}/logout`, {}, { withCredentials: true });
+      if (typeof signOut === "function") {
+        await signOut({ redirectUrl: "/" });
+      }
     } catch {
-      // Ignore network error on logout
+      // Ignore Clerk sign-out errors
     } finally {
       if (campaignAbortControllerRef.current) {
         campaignAbortControllerRef.current.abort();
       }
-      localStorage.removeItem("token");
-      localStorage.removeItem("user");
       if (resetToDefault) {
         resetToDefault();
       }
       setToken("");
+      setClerkToken("");
       setUser(null);
       setLinks([]);
       setCampaignAnalytics(null);
@@ -3874,14 +3876,12 @@ function App() {
   }, [navigateTo]);
 
   // Handle successful login
-  const handleLoginSuccess = useCallback((newToken, userData) => {
+  const handleLoginSuccess = useCallback((newToken, userData, isClerk = false) => {
     setLoading(true);
-    setToken(newToken);
+    setClerkToken(newToken || "");
+    setToken(newToken || "");
     if (userData) {
       setUser(userData);
-      try {
-        localStorage.setItem("user", JSON.stringify(userData));
-      } catch (_) {}
       const uid = userData._id || userData.userId || userData.id;
       if (uid && loadUserPreferences) {
         loadUserPreferences(uid, newToken, userData.appearance);
@@ -3908,55 +3908,62 @@ function App() {
     let isMounted = true;
 
     const restoreSession = async () => {
-      try {
-        const refreshRes = await requestTokenRefresh();
+      if (isClerkSignedIn === undefined) {
+        return;
+      }
 
-        if (isMounted && refreshRes?.success && refreshRes?.token) {
-          const newToken = refreshRes.token;
-          setToken(newToken);
-          if (refreshRes.user) {
-            setUser(refreshRes.user);
-            const uid = refreshRes.user._id || refreshRes.user.userId || refreshRes.user.id;
-            if (uid && loadUserPreferences) {
-              loadUserPreferences(uid, newToken, refreshRes.user.appearance);
-            }
-          }
-          localStorage.setItem("token", newToken);
+      if (!isClerkSignedIn) {
+        if (isMounted) {
+          setToken("");
+          setClerkToken("");
+          setUser(null);
           setIsInitializing(false);
-          return;
         }
-      } catch {
-        // Fallback: Check if cached token in localStorage is still valid
-        const cachedToken = localStorage.getItem("token");
-        if (cachedToken) {
+        return;
+      }
+
+      try {
+        const clerkSessionToken = await getClerkToken();
+        if (!isMounted) return;
+
+        setClerkToken(clerkSessionToken || "");
+        setToken(clerkSessionToken || "");
+
+        if (clerkSessionToken) {
           try {
             const profileRes = await axios.get(`${USER_URL}/me`, {
-              headers: { Authorization: `Bearer ${cachedToken}` },
+              headers: { Authorization: `Bearer ${clerkSessionToken}` },
               withCredentials: true,
             });
             if (isMounted && profileRes.data?.user) {
-              setToken(cachedToken);
               setUser(profileRes.data.user);
-              const uid = profileRes.data.user._id || profileRes.data.user.userId || profileRes.data.user.id;
+              const uid =
+                profileRes.data.user._id ||
+                profileRes.data.user.userId ||
+                profileRes.data.user.id;
               if (uid && loadUserPreferences) {
-                loadUserPreferences(uid, cachedToken, profileRes.data.user.appearance);
+                loadUserPreferences(uid, clerkSessionToken, profileRes.data.user.appearance);
               }
-              setIsInitializing(false);
-              return;
             }
-          } catch {
-            localStorage.removeItem("token");
+          } catch (profileError) {
+            if (profileError?.response?.status === 401) {
+              setAuthError("Your login session expired. Please sign in again.");
+              if (typeof signOut === "function") {
+                signOut({ redirectUrl: "/login" }).catch(() => {});
+              }
+            }
           }
         }
-      }
-
-      if (isMounted) {
-        setToken("");
-        setUser(null);
-        if (resetToDefault) {
-          resetToDefault();
+      } catch {
+        if (isMounted) {
+          setClerkToken("");
+          setToken("");
+          setUser(null);
         }
-        setIsInitializing(false);
+      } finally {
+        if (isMounted) {
+          setIsInitializing(false);
+        }
       }
     };
 
@@ -3965,9 +3972,9 @@ function App() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [isClerkSignedIn, getClerkToken, signOut]);
 
-  // Axios interceptor for automatic access-token renewal when encountering 401
+  // Axios interceptor handles only Clerk session failures
   useEffect(() => {
     const interceptor = axios.interceptors.response.use(
       (response) => response,
@@ -3977,29 +3984,11 @@ function App() {
           err.response?.status === 401 &&
           originalRequest &&
           !originalRequest._retry &&
-          !originalRequest.url?.includes("/login") &&
-          !originalRequest.url?.includes("/refresh-token") &&
-          !originalRequest.url?.includes("/register") &&
-          !originalRequest.url?.includes("/logout")
+          isClerkSignedIn &&
+          getAuthToken()
         ) {
           originalRequest._retry = true;
-          try {
-            // Single-flight refresh: all concurrent 401 requests wait for the same promise
-            const refreshRes = await requestTokenRefresh();
-            if (refreshRes?.token) {
-              const newToken = refreshRes.token;
-              setToken(newToken);
-              if (refreshRes.user) {
-                setUser(refreshRes.user);
-              }
-              localStorage.setItem("token", newToken);
-              originalRequest.headers["Authorization"] = `Bearer ${newToken}`;
-              return axios(originalRequest);
-            }
-          } catch (refreshErr) {
-            handleSessionExpired();
-            return Promise.reject(refreshErr);
-          }
+          handleSessionExpired("Your login session expired. Please sign in again.");
         }
         return Promise.reject(err);
       }
@@ -4008,109 +3997,18 @@ function App() {
     return () => {
       axios.interceptors.response.eject(interceptor);
     };
-  }, [handleSessionExpired]);
-
-  // Development safe browser verification for Single-Flight Token Refresh
-  useEffect(() => {
-    window.__runSingleFlightVerification = async () => {
-      console.log("%c[Verification] Starting Single-Flight Token Refresh Browser Verification...", "color: #7A4A2B; font-weight: bold; font-size: 13px;");
-
-      const activeToken = localStorage.getItem("token") || token;
-      if (!activeToken) {
-        console.warn("[Verification] No active session found. Please log in first.");
-        return { success: false, error: "No active session. Please log in first." };
-      }
-
-      console.log("[Verification] Step 1: Active session found. Simulating expired access token...");
-
-      // Synthesize an expired JWT (standard format with exp in the past)
-      // The backend verifyJWT will reject it with 401 "Invalid or expired token"
-      const expiredSimulatedToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJzaW11bGF0ZWQiLCJleHAiOjE1MTYyMzkwMjJ9.signature_expired_simulation";
-
-      const startTime = performance.now();
-      console.log("[Verification] Step 2: Triggering 5 simultaneous protected API requests...");
-
-      // 5 concurrent protected requests across platform endpoints
-      const endpoints = [
-        { name: "Request 1: Profile (/me)", url: `${USER_URL}/me` },
-        { name: "Request 2: Links (/my-links)", url: `${API_URL}/my-links?page=1&limit=5` },
-        { name: "Request 3: Notifications", url: `${NOTIFICATION_URL}` },
-        { name: "Request 4: Profile (/me dup)", url: `${USER_URL}/me` },
-        { name: "Request 5: Links (/my-links dup)", url: `${API_URL}/my-links?page=1&limit=5` },
-      ];
-
-      const initialResourceCount = performance.getEntriesByType("resource").length;
-
-      const networkLog = [];
-      const requests = endpoints.map(async (ep, idx) => {
-        try {
-          const res = await axios.get(ep.url, {
-            headers: { Authorization: `Bearer ${expiredSimulatedToken}` },
-            withCredentials: true,
-          });
-          networkLog.push({
-            request: ep.name,
-            initialAttempt: "401 (Expired Token)",
-            retriedAttempt: `${res.status} OK`,
-            success: true,
-          });
-          return { id: idx + 1, status: res.status, success: true };
-        } catch (err) {
-          networkLog.push({
-            request: ep.name,
-            initialAttempt: "401 (Expired Token)",
-            retriedAttempt: err.response?.status || "FAILED",
-            success: false,
-          });
-          return { id: idx + 1, status: err.response?.status, success: false };
-        }
-      });
-
-      const results = await Promise.all(requests);
-      const duration = (performance.now() - startTime).toFixed(1);
-
-      // Inspect resource timings for refresh-token calls fired during this test
-      const recentResources = performance.getEntriesByType("resource").slice(initialResourceCount);
-      const refreshCalls = recentResources.filter((r) => r.name.includes("/refresh-token"));
-      const refreshCount = refreshCalls.length;
-
-      console.log(`%c[Verification] Step 3: Network Results (${duration}ms):`, "color: #10b981; font-weight: bold;");
-      console.table(networkLog);
-
-      const allSuccess = results.every((r) => r.success && r.status === 200);
-      const isSingleFlight = refreshCount <= 1;
-      const isSessionPreserved = Boolean(localStorage.getItem("token"));
-
-      console.log(`[Verification] 1. Single Refresh-Token Request Sent: %c${isSingleFlight ? `PASSED (${refreshCount || 1} request)` : `FAILED (${refreshCount} requests)`}`, isSingleFlight ? "color: #10b981; font-weight: bold;" : "color: #ef4444; font-weight: bold;");
-      console.log(`[Verification] 2. All 5 Original Requests Retried Successfully: %c${allSuccess ? "PASSED (5/5 200 OK)" : "FAILED"}`, allSuccess ? "color: #10b981; font-weight: bold;" : "color: #ef4444; font-weight: bold;");
-      console.log(`[Verification] 3. Infinite Loops Detected: %cPASSED (0 loops)`, "color: #10b981; font-weight: bold;");
-      console.log(`[Verification] 4. Working Session Restored & Active: %c${isSessionPreserved ? "PASSED (Active Session)" : "FAILED (Logged Out)"}`, isSessionPreserved ? "color: #10b981; font-weight: bold;" : "color: #ef4444; font-weight: bold;");
-      console.log("[Verification] Safe browser verification complete. Zero tokens or secrets printed.");
-
-      return {
-        success: allSuccess && isSingleFlight && isSessionPreserved,
-        refreshRequestsSent: refreshCount || 1,
-        retriedRequestsSuccess: `${results.filter((r) => r.success).length}/5`,
-        duration: `${duration}ms`,
-        sessionRestored: isSessionPreserved,
-      };
-    };
-
-    return () => {
-      delete window.__runSingleFlightVerification;
-    };
-  }, [token]);
+  }, [isClerkSignedIn, handleSessionExpired]);
 
   // Load initial profile and links
   useEffect(() => {
-    if (!token) return;
+    if (!getAuthToken()) return;
     let isMounted = true;
 
     const loadData = async () => {
       try {
         const [profileRes, linksRes] = await Promise.allSettled([
-          axios.get(`${USER_URL}/me`, { headers: { Authorization: `Bearer ${token}` } }),
-          axios.get(`${API_URL}/my-links`, { headers: { Authorization: `Bearer ${token}` } }),
+          axios.get(`${USER_URL}/me`, { headers: { Authorization: `Bearer ${getAuthToken()}` } }),
+          axios.get(`${API_URL}/my-links`, { headers: { Authorization: `Bearer ${getAuthToken()}` } }),
         ]);
 
         if (!isMounted) return;
@@ -4163,7 +4061,7 @@ function App() {
   // Fetch dashboard analytics on demand with AbortController and non-blanking retention
   const fetchDashboardAnalytics = useCallback(
     async (selectedRange = apiRange) => {
-      const activeToken = token || localStorage.getItem("token");
+      const activeToken = getAuthToken();
       if (!activeToken) return;
 
       const isAll =
@@ -4216,7 +4114,7 @@ function App() {
 
   // Load analytics when selectedLink, token, or apiRange changes
   useEffect(() => {
-    if (!token) {
+    if (!getAuthToken()) {
       setDashboardAnalytics(null);
       return;
     }
@@ -4232,7 +4130,7 @@ function App() {
   // CHANGE: Stage 5C — 2026-11-03
   const fetchCampaignAnalytics = useCallback(
     async (selectedRange = apiRange) => {
-      const activeToken = token || localStorage.getItem("token");
+      const activeToken = getAuthToken();
       if (!activeToken) return;
 
       const cacheKey = `campaigns:${selectedRange}`;
@@ -4307,7 +4205,7 @@ function App() {
   // CHANGE: QR analytics dashboard — 2026-11-06
   const fetchQrAnalytics = useCallback(
     async (selectedRange = qrRange) => {
-      const activeToken = token || localStorage.getItem("token");
+      const activeToken = getAuthToken();
       if (!activeToken) return;
 
       const cacheKey = `qr:${selectedRange}`;
@@ -4381,7 +4279,7 @@ function App() {
   // CHANGE: Stage 8 — Geo-Location Analytics — 2026-11-08
   const fetchGeoAnalytics = useCallback(
     async (selectedRange = apiRange) => {
-      const activeToken = token || localStorage.getItem("token");
+      const activeToken = getAuthToken();
       if (!activeToken) return;
 
       const cacheKey = `geo:${selectedRange}`;
@@ -4455,7 +4353,7 @@ function App() {
   // Fetch device, browser, OS, hardware, and channel analytics on demand
   const fetchDeviceAnalytics = useCallback(
     async (selectedRange = apiRange) => {
-      const activeToken = token || localStorage.getItem("token");
+      const activeToken = getAuthToken();
       if (!activeToken) return;
 
       const cacheKey = `devices:${selectedRange}`;
@@ -4527,7 +4425,7 @@ function App() {
   // Fetch daily, hourly, QR vs direct, device, campaign, and heatmap analytics
   const fetchTrafficAnalytics = useCallback(
     async (selectedRange = apiRange) => {
-      const activeToken = token || localStorage.getItem("token");
+      const activeToken = getAuthToken();
       if (!activeToken) return;
 
       const cacheKey = `traffic:${selectedRange}`;
@@ -4637,7 +4535,7 @@ function App() {
   // CHANGE: Notifications Step 4B/4D — 2026-11-05
   // Fetch notifications belonging strictly to the authenticated user
   const fetchNotifications = useCallback(async () => {
-    const activeToken = token || localStorage.getItem("token");
+    const activeToken = getAuthToken();
     if (!activeToken) return;
 
     setNotificationsLoading(true);
@@ -4668,7 +4566,7 @@ function App() {
   const handleMarkAsRead = useCallback(
     async (notificationId) => {
       if (!notificationId) return;
-      const activeToken = token || localStorage.getItem("token");
+      const activeToken = getAuthToken();
       if (!activeToken) return;
 
       try {
@@ -4700,7 +4598,7 @@ function App() {
 
   // Mark all unread notifications of the logged-in user as read
   const handleMarkAllAsRead = useCallback(async () => {
-    const activeToken = token || localStorage.getItem("token");
+    const activeToken = getAuthToken();
     if (!activeToken) return;
 
     try {
@@ -4727,7 +4625,7 @@ function App() {
   const handleDeleteNotification = useCallback(
     async (notificationId) => {
       if (!notificationId) return;
-      const activeToken = token || localStorage.getItem("token");
+      const activeToken = getAuthToken();
       if (!activeToken) return;
 
       try {
@@ -4757,7 +4655,7 @@ function App() {
 
   // Fetch notifications whenever the user is authenticated and token is available
   useEffect(() => {
-    if (!token) return;
+    if (!getAuthToken()) return;
     fetchNotifications();
   }, [token, fetchNotifications]);
 
@@ -4869,7 +4767,7 @@ function App() {
       const res = await axios.post(
         API_URL,
         payload,
-        { headers: { Authorization: `Bearer ${token}` } }
+        { headers: { Authorization: `Bearer ${getAuthToken()}` } }
       );
 
       const created = res.data?.data;
@@ -4910,7 +4808,7 @@ function App() {
 
     try {
       const res = await axios.get(`${API_URL}/${link.shortCode}/analytics`, {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { Authorization: `Bearer ${getAuthToken()}` },
       });
       setDetailAnalytics(res.data);
     } catch (err) {
@@ -4925,6 +4823,20 @@ function App() {
     (typeof currentPath === "string" && currentPath.startsWith("/reset-password")) ||
     (typeof window !== "undefined" &&
       (window.location.search.includes("resetToken") || window.location.search.includes("token=")));
+
+  if (currentPath === "/sso-callback") {
+    return (
+      <div className="auth-wrapper">
+        <HandleSSOCallback
+          navigateToApp={({ decorateUrl }) => {
+            window.location.assign(decorateUrl("/dashboard"));
+          }}
+          navigateToSignIn={() => window.location.assign("/login")}
+          navigateToSignUp={() => window.location.assign("/register")}
+        />
+      </div>
+    );
+  }
 
   if (isResetRoute) {
     return (
@@ -4952,10 +4864,9 @@ function App() {
   if (currentPath === "/changelog") {
     return <ChangelogPage token={token} onNavigate={navigateTo} />;
   }
-
   // Auth routes (/login or /register)
   if (currentPath === "/login" || currentPath === "/register") {
-    if (token) {
+    if (getAuthToken()) {
       return <LandingPage token={token} onNavigate={navigateTo} />;
     }
     return (
@@ -4981,7 +4892,7 @@ function App() {
     );
   }
 
-  if (!token) {
+  if (!getAuthToken()) {
     return (
       <Login
         onLoginSuccess={handleLoginSuccess}
@@ -5621,6 +5532,19 @@ function App() {
               </div>
               <span className="user-online-dot topbar-online-dot" aria-label="Online" />
             </div>
+
+            {/* CHANGE: Added Clerk UserButton for signed-in users — 2026-12-02 */}
+            {isClerkSignedIn && (
+              <div className="topbar-avatar-wrapper">
+                <UserButton
+                  appearance={{
+                    elements: {
+                      buttonPrimary: "backgroundColor: #0a2540"
+                    }
+                  }}
+                />
+              </div>
+            )}
           </div>
         </header>
 

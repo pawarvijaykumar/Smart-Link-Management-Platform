@@ -1,5 +1,5 @@
 import express from "express";
-import { verifyJWT } from "../middleware/auth.middleware.js";
+import { requireClerkAuth } from "../middleware/auth.middleware.js";
 import { verifyAdmin } from "../middleware/admin.middleware.js";
 import {
   submitFeedback,
@@ -13,13 +13,13 @@ import {
 
 // Authenticated user feedback router (/api/feedback)
 const feedbackRouter = express.Router();
-feedbackRouter.post("/", verifyJWT, submitFeedback);
-feedbackRouter.get("/mine", verifyJWT, getMyFeedback);
-feedbackRouter.patch("/mine/seen", verifyJWT, markMyFeedbackSeen);
+feedbackRouter.post("/", requireClerkAuth, submitFeedback);
+feedbackRouter.get("/mine", requireClerkAuth, getMyFeedback);
+feedbackRouter.patch("/mine/seen", requireClerkAuth, markMyFeedbackSeen);
 
 // Admin feedback router (/api/admin/feedback)
 const adminFeedbackRouter = express.Router();
-adminFeedbackRouter.use(verifyJWT, verifyAdmin);
+adminFeedbackRouter.use(requireClerkAuth, verifyAdmin);
 adminFeedbackRouter.get("/", getAdminFeedback);
 adminFeedbackRouter.get("/check", checkAdminAccess);
 adminFeedbackRouter.patch("/:id", updateAdminFeedbackStatus);

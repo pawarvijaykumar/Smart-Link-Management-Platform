@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
 import { Link2, Activity, Globe, QrCode } from "lucide-react";
-import GoogleLoginOnce from "./components/GoogleLoginOnce";
+import { useSignIn } from "@clerk/react";
 import { useTheme } from "./context/ThemeContext";
 import SpecularButton from "./components/SpecularButton";
 import PageBackground from "./components/PageBackground";
@@ -13,7 +13,7 @@ const AUTH_URL = "http://localhost:5000/api/v1/users";
 
 function Login({ onLoginSuccess, initialError = "", initialMode = "login", onNavigate }) {
   const { effectiveTheme } = useTheme();
-  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+  const { signIn } = useSignIn();
 
   const [mode, setMode] = useState(() => {
     try {
@@ -36,6 +36,16 @@ function Login({ onLoginSuccess, initialError = "", initialMode = "login", onNav
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
+
+  useEffect(() => {
+    if (!loading) return undefined;
+
+    const timeoutId = window.setTimeout(() => {
+      setLoading(false);
+    }, 10000);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [loading]);
 
   // Check URL query parameters or pathname for resetToken, token, or prefill url on mount
   useEffect(() => {
@@ -64,69 +74,27 @@ function Login({ onLoginSuccess, initialError = "", initialMode = "login", onNav
     }
   }, []);
 
-  // Check if Google Client ID is configured and warn if missing
-  useEffect(() => {
-    if (!googleClientId) {
-      console.warn("Google sign-in is not configured: VITE_GOOGLE_CLIENT_ID environment variable is missing.");
-    }
-  }, [googleClientId]);
-
-  // Handle Google OAuth Success
-  const handleGoogleSuccess = async (credentialResponse) => {
-    if (!credentialResponse?.credential) {
-      setError("Failed to retrieve Google credentials.");
+  // Handle social login via Clerk
+  const handleSocialClick = async (strategy) => {
+    if (!signIn || typeof signIn.sso !== "function") {
       return;
     }
 
-    setLoading(true);
     setError("");
-    setSuccessMsg("");
-
+    setLoading(true);
     try {
-      // POST to /api/users/google using the same API client and token storage as normal login
-      const response = await axios.post(
-        "/api/users/google",
-        { credential: credentialResponse.credential },
-        { withCredentials: true }
-      );
-
-      if (response.data?.success && response.data?.token) {
-        localStorage.setItem("token", response.data.token);
-        if (response.data.user) {
-          localStorage.setItem("user", JSON.stringify(response.data.user));
-        }
-        if (onLoginSuccess) {
-          onLoginSuccess(response.data.token, response.data.user);
-        }
-        if (onNavigate) {
-          onNavigate("/dashboard");
-        } else {
-          window.history.pushState({}, "", "/dashboard");
-          window.dispatchEvent(new PopStateEvent("popstate"));
-        }
-      } else {
-        setError(response.data?.message || "Google sign-in failed. Please try again.");
+      const { error: ssoError } = await signIn.sso({
+        strategy,
+        redirectCallbackUrl: `${window.location.origin}/sso-callback`,
+        redirectUrl: `${window.location.origin}/dashboard`,
+      });
+      if (ssoError) {
+        throw ssoError;
       }
     } catch (err) {
-      console.error("Google sign-in error:", err);
-      const message =
-        err.response?.data?.message ||
-        err.response?.data?.error ||
-        "Google sign-in failed. Please try again later.";
-      setError(message);
-    } finally {
+      setError(err?.errors?.[0]?.longMessage || err?.message || "Unable to start social sign-in.");
       setLoading(false);
     }
-  };
-
-  const handleGoogleError = () => {
-    console.warn("Google Sign-In prompt failed or was closed.");
-    setError("Google Sign-In was cancelled or failed to load.");
-  };
-
-  const handleSocialClick = (provider) => {
-    setError("");
-    setSuccessMsg(`Demo ${mode} with ${provider}.`);
   };
 
   const handleSubmit = async (e) => {
@@ -251,53 +219,11 @@ function Login({ onLoginSuccess, initialError = "", initialMode = "login", onNav
     setLoading(true);
 
     try {
-      // CHANGE: Added persistent session refresh tokens — 2026-10-21
-      if (mode === "login") {
-        const response = await axios.post(
-          `${AUTH_URL}/login`,
-          {
-            email: trimmedEmail,
-            password,
-          },
-          { withCredentials: true }
-        );
-
-        if (response.data?.success && response.data?.token) {
-          localStorage.setItem("token", response.data.token);
-          onLoginSuccess(response.data.token, response.data.user);
-        } else {
-          setError(response.data?.message || "Login failed. Please check your credentials.");
-        }
-      } else {
-        // Register mode using existing backend createUser endpoint
-        const regResponse = await axios.post(`${AUTH_URL}/register`, {
-          username: username.trim(),
-          email: trimmedEmail,
-          password,
-        });
-
-        if (regResponse.data?.success) {
-          // Automatically log in with the newly registered user
-          const loginResponse = await axios.post(
-            `${AUTH_URL}/login`,
-            {
-              email: trimmedEmail,
-              password,
-            },
-            { withCredentials: true }
-          );
-
-          if (loginResponse.data?.success && loginResponse.data?.token) {
-            localStorage.setItem("token", loginResponse.data.token);
-            onLoginSuccess(loginResponse.data.token, loginResponse.data.user);
-          } else {
-            setSuccessMsg("Account created successfully! Please log in.");
-            setMode("login");
-          }
-        } else {
-          setError(regResponse.data?.message || "Registration failed.");
-        }
-      }
+      setError(
+        mode === "register"
+          ? "Please create your account using one of the Clerk sign-up options."
+          : "Please sign in using one of the Clerk sign-in options."
+      );
     } catch (err) {
       const message =
         err.response?.data?.message ||
@@ -845,7 +771,7 @@ function Login({ onLoginSuccess, initialError = "", initialMode = "login", onNav
                         className="auth-social-btn auth-social-btn--google"
                         aria-label="Sign in with Google"
                         title="Google"
-                        onClick={() => handleSocialClick("Google")}
+                        onClick={() => handleSocialClick("oauth_google")}
                       >
                         <svg className="auth-social-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
                           <path fill="#4285F4" d="M21.35 12.23c0-.74-.07-1.45-.22-2.12H12v4.01h5.24a4.48 4.48 0 0 1-1.95 2.94v2.44h3.15c1.84-1.69 2.91-4.18 2.91-7.27Z"/>
@@ -856,17 +782,6 @@ function Login({ onLoginSuccess, initialError = "", initialMode = "login", onNav
                         <span className="auth-social-label">Google</span>
                       </button>
 
-                      {googleClientId && (
-                        <div className="auth-google-overlay" aria-hidden="true">
-                          <GoogleLoginOnce
-                            onSuccess={handleGoogleSuccess}
-                            onError={handleGoogleError}
-                            text="continue_with"
-                            shape="rectangular"
-                            size="large"
-                          />
-                        </div>
-                      )}
                     </div>
 
                     {/* GitHub */}
@@ -875,7 +790,7 @@ function Login({ onLoginSuccess, initialError = "", initialMode = "login", onNav
                       className="auth-social-btn auth-social-btn--github"
                       aria-label="Sign in with GitHub"
                       title="GitHub"
-                      onClick={() => handleSocialClick("GitHub")}
+                      onClick={() => handleSocialClick("oauth_github")}
                     >
                       <svg className="auth-social-icon" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
                         <path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/>
@@ -889,7 +804,7 @@ function Login({ onLoginSuccess, initialError = "", initialMode = "login", onNav
                       className="auth-social-btn auth-social-btn--linkedin"
                       aria-label="Sign in with LinkedIn"
                       title="LinkedIn"
-                      onClick={() => handleSocialClick("LinkedIn")}
+                      onClick={() => handleSocialClick("oauth_linkedin_oidc")}
                     >
                       <svg className="auth-social-icon" viewBox="0 0 24 24" width="18" height="18" fill="#0A66C2" aria-hidden="true">
                         <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77Z"/>
@@ -1141,7 +1056,7 @@ function Login({ onLoginSuccess, initialError = "", initialMode = "login", onNav
                     className="auth-social-btn auth-social-btn--google"
                     aria-label="Sign up with Google"
                     title="Google"
-                    onClick={() => handleSocialClick("Google")}
+                    onClick={() => handleSocialClick("oauth_google")}
                   >
                     <svg className="auth-social-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
                       <path fill="#4285F4" d="M21.35 12.23c0-.74-.07-1.45-.22-2.12H12v4.01h5.24a4.48 4.48 0 0 1-1.95 2.94v2.44h3.15c1.84-1.69 2.91-4.18 2.91-7.27Z"/>
@@ -1152,17 +1067,6 @@ function Login({ onLoginSuccess, initialError = "", initialMode = "login", onNav
                     <span className="auth-social-label">Google</span>
                   </button>
 
-                  {googleClientId && (
-                    <div className="auth-google-overlay" aria-hidden="true">
-                      <GoogleLoginOnce
-                        onSuccess={handleGoogleSuccess}
-                        onError={handleGoogleError}
-                        text="continue_with"
-                        shape="rectangular"
-                        size="large"
-                      />
-                    </div>
-                  )}
                 </div>
 
                 {/* GitHub */}
@@ -1171,7 +1075,7 @@ function Login({ onLoginSuccess, initialError = "", initialMode = "login", onNav
                   className="auth-social-btn auth-social-btn--github"
                   aria-label="Sign up with GitHub"
                   title="GitHub"
-                  onClick={() => handleSocialClick("GitHub")}
+                  onClick={() => handleSocialClick("oauth_github")}
                 >
                   <svg className="auth-social-icon" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
                     <path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/>
@@ -1185,7 +1089,7 @@ function Login({ onLoginSuccess, initialError = "", initialMode = "login", onNav
                   className="auth-social-btn auth-social-btn--linkedin"
                   aria-label="Sign up with LinkedIn"
                   title="LinkedIn"
-                  onClick={() => handleSocialClick("LinkedIn")}
+                  onClick={() => handleSocialClick("oauth_linkedin_oidc")}
                 >
                   <svg className="auth-social-icon" viewBox="0 0 24 24" width="18" height="18" fill="#0A66C2" aria-hidden="true">
                     <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77Z"/>

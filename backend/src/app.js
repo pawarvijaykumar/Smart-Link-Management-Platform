@@ -5,6 +5,7 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+import { clerkMiddleware } from "@clerk/express";
 
 import userRoutes from "./routes/user.routes.js";
 import healthRoutes from "./routes/health.routes.js";
@@ -20,6 +21,7 @@ import { feedbackRouter, adminFeedbackRouter } from "./routes/feedback.routes.js
 import clerkRouter from "./routes/clerk.routes.js";
 
 const app = express();
+app.use(clerkMiddleware());
 
 // Trust proxy: production behind reverse proxy, dev only trusts loopback
 if (process.env.NODE_ENV === "production") {
@@ -51,7 +53,7 @@ app.use(
   })
 );
 
-const cookieSecret = process.env.COOKIE_SECRET || process.env.JWT_SECRET || "smartlink_ab_cookie_secret_key_2026";
+const cookieSecret = process.env.COOKIE_SECRET || "smartlink_ab_cookie_secret_key_2026";
 app.use(cookieParser(cookieSecret));
 app.use(express.json());
 

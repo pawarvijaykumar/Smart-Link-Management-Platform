@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import axios from "axios";
+import { useAuth } from "@clerk/react";
 
 export const PUBLIC_MODE_KEY = "smartlink_public_mode";
 export const getUserAppearanceKey = (userId) => (userId ? `smartlink_appearance_${userId}` : null);
@@ -187,9 +188,8 @@ export function applyAppearanceToDom(appObj) {
 function getInitialState() {
   try {
     if (typeof localStorage !== "undefined") {
-      const token = localStorage.getItem("token");
       const userRaw = localStorage.getItem("user");
-      if (token && userRaw) {
+      if (userRaw) {
         const user = JSON.parse(userRaw);
         const userId = user._id || user.userId || user.id;
         if (userId) {
@@ -259,6 +259,7 @@ const AppearanceContext = createContext({
 });
 
 export const AppearanceProvider = ({ children }) => {
+  const { getToken, isSignedIn } = useAuth();
   const [initial] = useState(() => getInitialState());
   const [activeUserId, setActiveUserId] = useState(initial.activeUserId);
   const [appearance, setAppearance] = useState(initial.appearance);
@@ -333,7 +334,10 @@ export const AppearanceProvider = ({ children }) => {
     }
 
     // 2. Fetch fresh preferences from backend
-    const authToken = token || (typeof localStorage !== "undefined" ? localStorage.getItem("token") : null);
+    let authToken = token || null;
+    if (!authToken && isSignedIn && typeof getToken === "function") {
+      authToken = await getToken();
+    }
     if (authToken) {
       try {
         const res = await axios
@@ -356,7 +360,7 @@ export const AppearanceProvider = ({ children }) => {
         }
       } catch (_) {}
     }
-  }, []);
+  }, [getToken, isSignedIn]);
 
   // Reset to default on logout
   const resetToDefault = useCallback(() => {
@@ -451,19 +455,7 @@ export const AppearanceProvider = ({ children }) => {
         // Immediately apply to DOM
         applyAppearanceToDom(next);
 
-        // Find active userId and token
         let userId = activeUserId;
-        let token = null;
-        try {
-          token = localStorage.getItem("token");
-          if (!userId) {
-            const userRaw = localStorage.getItem("user");
-            if (userRaw) {
-              const u = JSON.parse(userRaw);
-              userId = u._id || u.userId || u.id;
-            }
-          }
-        } catch (_) {}
 
         if (userId) {
           // Persist to per-user cache
@@ -472,7 +464,7 @@ export const AppearanceProvider = ({ children }) => {
           } catch (_) {}
 
           // Save to backend PATCH
-          if (token) {
+          if (isSignedIn && typeof getToken === "function") {
             const payload = {
               themeMode: next.themeMode,
               background: next.background,
@@ -480,17 +472,14 @@ export const AppearanceProvider = ({ children }) => {
               density: next.density,
               sidebarDefault: next.sidebarDefault,
             };
-            axios
-              .patch(`${API_BASE}/api/v1/users/preferences`, payload, {
-                headers: { Authorization: `Bearer ${token}` },
-              })
-              .catch(() => {
-                axios
-                  .patch(`${API_BASE}/api/v1/users/preferences`, payload, {
-                    headers: { Authorization: `Bearer ${token}` },
-                  })
-                  .catch(() => {});
-              });
+            getToken().then((token) => {
+              if (!token) return;
+              axios
+                .patch(`${API_BASE}/api/v1/users/preferences`, payload, {
+                  headers: { Authorization: `Bearer ${token}` },
+                })
+                .catch(() => {});
+            }).catch(() => {});
           }
         } else {
           // Logged-out update (public mode toggle)
@@ -502,7 +491,7 @@ export const AppearanceProvider = ({ children }) => {
         return next;
       });
     },
-    [activeUserId]
+    [activeUserId, getToken, isSignedIn]
   );
 
   const setTheme = useCallback((theme) => updateAppearance({ themeMode: theme }), [updateAppearance]);

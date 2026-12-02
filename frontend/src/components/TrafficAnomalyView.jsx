@@ -1188,7 +1188,7 @@ export default function TrafficAnomalyView({
 
   const fetchAnomalies = useCallback(
     async (selectedRange = apiRange) => {
-      const activeToken = token || localStorage.getItem("token");
+      const activeToken = token;
       if (!activeToken) return;
 
       if (abortControllerRef.current) {
@@ -1244,7 +1244,7 @@ export default function TrafficAnomalyView({
 
   // Acknowledge anomaly lifecycle handler
   const handleAcknowledge = async (anomalyId) => {
-    const activeToken = token || localStorage.getItem("token");
+    const activeToken = token;
     if (!activeToken || !anomalyId) return;
 
     try {
@@ -1280,7 +1280,7 @@ export default function TrafficAnomalyView({
 
   // Resolve anomaly lifecycle handler
   const handleResolve = async (anomalyId) => {
-    const activeToken = token || localStorage.getItem("token");
+    const activeToken = token;
     if (!activeToken || !anomalyId) return;
 
     try {

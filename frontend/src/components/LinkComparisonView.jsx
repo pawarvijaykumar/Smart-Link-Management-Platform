@@ -1122,7 +1122,7 @@ export default function LinkComparisonView({
   // Fetch comparison analytics whenever selectedIds or range changes
   const fetchComparison = useCallback(
     async (curRange = apiRange, curIds = selectedIds) => {
-      const activeToken = token || localStorage.getItem("token");
+      const activeToken = token;
       if (!activeToken) return;
 
       if (!curIds || curIds.length < 2) {

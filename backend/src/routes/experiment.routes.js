@@ -7,11 +7,11 @@ import {
   updateExperimentStatus,
   getExperimentAnalytics,
 } from "../controllers/experiment.controller.js";
-import { verifyJWT } from "../middleware/auth.middleware.js";
+import { requireClerkAuth } from "../middleware/auth.middleware.js";
 
 const router = Router();
 
-router.use(verifyJWT);
+router.use(requireClerkAuth);
 
 router.post("/", createExperiment);
 router.get("/", getExperiments);

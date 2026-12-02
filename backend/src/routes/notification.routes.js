@@ -5,11 +5,11 @@ import {
   markAllNotificationsAsRead,
   deleteNotification,
 } from "../controllers/notification.controller.js";
-import { verifyJWT } from "../middleware/auth.middleware.js";
+import { requireClerkAuth } from "../middleware/auth.middleware.js";
 
 const router = Router();
 
-router.use(verifyJWT);
+router.use(requireClerkAuth);
 
 router.get("/", getNotifications);
 router.patch("/read-all", markAllNotificationsAsRead);
