@@ -43,14 +43,7 @@ export const sendPasswordResetEmail = async (toEmail, username, resetToken) => {
   const mailTransporter = getTransporter();
 
   if (!mailTransporter) {
-    // If SMTP is not yet configured, log an informational instruction
-    console.info(
-      `[EmailService] SMTP credentials not configured in backend/.env. Password reset email queued for ${toEmail}. Set SMTP_HOST, SMTP_USER, SMTP_PASS to send real emails.`
-    );
-    // In non-production environments, print full reset link to console for manual testing
-    if (process.env.NODE_ENV !== "production") {
-      console.log(`[EmailService] Password reset link: ${resetLink}`);
-    }
+    console.info("Password reset email not sent because SMTP is not configured.");
     return { sent: false, reason: "smtp_not_configured", resetLink };
   }
 

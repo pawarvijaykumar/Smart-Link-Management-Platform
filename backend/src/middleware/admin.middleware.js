@@ -1,21 +1,27 @@
 import { User } from "../models/user.model.js";
 
 /**
- * Returns true if the provided email matches an email listed in the ADMIN_EMAILS env variable.
- * Case-insensitive, whitespace-trimmed.
+ * Returns true when the linked email or Clerk ID is configured as an admin.
  */
-export function isEmailAdmin(email) {
-  if (!email || typeof email !== "string") return false;
+export function isEmailAdmin(email, clerkId) {
   const adminEmails = (process.env.ADMIN_EMAILS || "")
     .split(",")
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean);
-  return adminEmails.includes(email.trim().toLowerCase());
+  const adminClerkIds = (process.env.ADMIN_CLERK_USER_IDS || "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+
+  return (
+    (typeof email === "string" && adminEmails.includes(email.trim().toLowerCase())) ||
+    (typeof clerkId === "string" && adminClerkIds.includes(clerkId.trim()))
+  );
 }
 
 /**
  * Admin authorization middleware.
- * Verifies that the authenticated user's email registered in the database is in ADMIN_EMAILS.
+ * Verifies the authenticated user's linked email or Clerk ID against server configuration.
  * Never trusts client-sent roles, tokens or headers.
  * Returns 403 for everyone else.
  */
@@ -29,7 +35,7 @@ export const verifyAdmin = async (req, res, next) => {
       });
     }
 
-    const user = await User.findById(userId).select("email username").lean();
+    const user = await User.findById(userId).select("email username clerkId").lean();
     if (!user) {
       return res.status(401).json({
         success: false,
@@ -37,7 +43,7 @@ export const verifyAdmin = async (req, res, next) => {
       });
     }
 
-    if (!isEmailAdmin(user.email)) {
+    if (!isEmailAdmin(user.email, user.clerkId)) {
       return res.status(403).json({
         success: false,
         message: "Access forbidden. Admin privileges required.",

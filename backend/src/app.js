@@ -21,7 +21,12 @@ import { feedbackRouter, adminFeedbackRouter } from "./routes/feedback.routes.js
 import clerkRouter from "./routes/clerk.routes.js";
 
 const app = express();
-app.use(clerkMiddleware());
+app.use(
+  clerkMiddleware({
+    publishableKey: process.env.CLERK_PUBLISHABLE_KEY,
+    secretKey: process.env.CLERK_SECRET_KEY,
+  })
+);
 
 // Trust proxy: production behind reverse proxy, dev only trusts loopback
 if (process.env.NODE_ENV === "production") {
@@ -35,11 +40,14 @@ if (process.env.NODE_ENV === "production") {
   app.set("trust proxy", "loopback");
 }
 
-const allowedOrigins = [
-  process.env.CLIENT_URL,
-  "http://localhost:5173",
-  "http://127.0.0.1:5173",
-].filter(Boolean);
+const allowedOrigins = (process.env.CORS_ORIGINS || "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+if (allowedOrigins.some((origin) => origin.includes("*"))) {
+  throw new Error("CORS_ORIGINS must not contain wildcards when credentials are enabled");
+}
 
 app.use(
   cors({
@@ -47,13 +55,16 @@ app.use(
       if (!origin || allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
-      return callback(null, true);
+      return callback(new Error("Origin is not allowed by CORS"));
     },
     credentials: true,
   })
 );
 
-const cookieSecret = process.env.COOKIE_SECRET || "smartlink_ab_cookie_secret_key_2026";
+const cookieSecret = process.env.COOKIE_SECRET?.trim();
+if (process.env.NODE_ENV === "production" && !cookieSecret) {
+  throw new Error("COOKIE_SECRET must be configured in production");
+}
 app.use(cookieParser(cookieSecret));
 app.use(express.json());
 

@@ -65,7 +65,7 @@ const createUser = async (req, res) => {
     const userResponse = user.toObject();
     delete userResponse.password;
     userResponse.appearance = normalizeUserAppearance(user.appearance);
-    userResponse.isAdmin = isEmailAdmin(user.email);
+    userResponse.isAdmin = isEmailAdmin(user.email, user.clerkId);
 
     return res.status(201).json({
       success: true,
@@ -244,8 +244,6 @@ const loginUser = async (req, res) => {
         message: "Authentication service misconfiguration",
       });
     }
-    console.log("LOGIN TRY:", JSON.stringify(email), "DB:", User.db.name, "HOST:", User.db.host);
-console.log("USERS IN DB:", await User.find({}, { email: 1, username: 1 }).lean());
     const user = await User.findOne({ email: email.trim().toLowerCase() });
 
     if (!user) {
@@ -296,7 +294,7 @@ console.log("USERS IN DB:", await User.find({}, { email: 1, username: 1 }).lean(
     const userResponse = user.toObject();
     delete userResponse.password;
     userResponse.appearance = normalizeUserAppearance(user.appearance);
-    userResponse.isAdmin = isEmailAdmin(user.email);
+    userResponse.isAdmin = isEmailAdmin(user.email, user.clerkId);
     delete userResponse.refreshTokens;
     delete userResponse.resetPasswordToken;
     delete userResponse.resetPasswordExpires;
@@ -421,7 +419,7 @@ const googleLoginUser = async (req, res) => {
     const userResponse = user.toObject();
     delete userResponse.password;
     userResponse.appearance = normalizeUserAppearance(user.appearance);
-    userResponse.isAdmin = isEmailAdmin(user.email);
+    userResponse.isAdmin = isEmailAdmin(user.email, user.clerkId);
     delete userResponse.refreshTokens;
     delete userResponse.resetPasswordToken;
     delete userResponse.resetPasswordExpires;
@@ -527,7 +525,7 @@ const refreshToken = async (req, res) => {
     delete userResponse.resetPasswordToken;
     delete userResponse.resetPasswordExpires;
     userResponse.appearance = normalizeUserAppearance(updatedUser.appearance);
-    userResponse.isAdmin = isEmailAdmin(updatedUser.email);
+    userResponse.isAdmin = isEmailAdmin(updatedUser.email, updatedUser.clerkId);
 
     return res.status(200).json({
       success: true,
@@ -585,7 +583,7 @@ const getMyProfile = async (req, res) => {
     }
 
     user.appearance = normalizeUserAppearance(user.appearance);
-    user.isAdmin = isEmailAdmin(user.email);
+    user.isAdmin = isEmailAdmin(user.email, user.clerkId);
 
     res.status(200).json({
       success: true,
