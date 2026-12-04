@@ -83,7 +83,7 @@ export async function resolveClerkUser({
             username: fullName || clerkMatch.username || username,
           },
         },
-        { new: true, runValidators: true }
+        { returnDocument: "after", runValidators: true }
       );
       if (updatedUser) return updatedUser;
     } catch (error) {

@@ -4788,16 +4788,8 @@ function App() {
         fetchNotifications();
       }
     } catch (err) {
-      const status = err.response?.status;
-      if (!err.response) {
-        setCreateError("Can't reach the server. Check that the backend is running.");
-      } else if (status === 401) {
-        handleSessionExpired("Session expired, please sign in again");
-      } else if (status === 400 || status === 422) {
-        setCreateError(err.response.data?.message || "Failed to create short link.");
-      } else if (status === 500) {
-        console.error("Create short link failed with status code:", status);
-        setCreateError("Server error, try again");
+      if (err.response?.status === 401) {
+        handleSessionExpired();
       } else {
         setCreateError(err.response?.data?.message || "Failed to create short link.");
       }
@@ -5529,17 +5521,25 @@ function App() {
               Create link
             </Button>
 
+            {/* 4. Avatar with online dot */}
+            <div
+              className="topbar-avatar-wrapper"
+              title={`Signed in as ${user?.username || "Vijay"}`}
+              aria-label={`Signed in as ${user?.username || "Vijay"}`}
+            >
+              <div className="user-avatar topbar-user-avatar">
+                {user?.username ? user.username.charAt(0).toUpperCase() : "V"}
+              </div>
+              <span className="user-online-dot topbar-online-dot" aria-label="Online" />
+            </div>
+
+            {/* CHANGE: Added Clerk UserButton for signed-in users — 2026-12-02 */}
             {isClerkSignedIn && (
               <div className="topbar-avatar-wrapper">
                 <UserButton
                   appearance={{
-                    variables: {
-                      colorPrimary: "var(--primary)",
-                      colorBackground: "var(--surface)",
-                      colorText: "var(--text)",
-                      colorTextSecondary: "var(--text-muted)",
-                      colorInputBackground: "var(--surface-2)",
-                      colorInputText: "var(--text)",
+                    elements: {
+                      buttonPrimary: "backgroundColor: #0a2540"
                     }
                   }}
                 />

@@ -79,7 +79,7 @@ const markNotificationAsRead = async (req, res) => {
     const notification = await Notification.findOneAndUpdate(
       { _id: notificationId, user: userId },
       { $set: { isRead: true } },
-      { new: true }
+     { returnDocument: "after" }
     ).lean();
 
     if (!notification) {
