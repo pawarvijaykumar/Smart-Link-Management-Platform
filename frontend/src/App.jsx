@@ -1487,7 +1487,7 @@ function AccessSettingsModal({
           maxClicks: validatedMaxClicks,
           isPaused: Boolean(isPaused),
         },
-        { headers: { Authorization: `Bearer ${getAuthToken()}` } }
+        { headers: { Authorization: `Bearer ${token}` } }
       );
 
       if (res.data?.success && res.data?.data) {
@@ -3198,6 +3198,31 @@ function App() {
   }, [isClerkSignedIn, getClerkToken]);
 
   const getAuthToken = () => clerkToken || token || "";
+
+  // CHANGE: withAuth helper — 2026-12-02
+  // Runs an async request, retrying once with a fresh Clerk token on 401.
+  // If retry also fails with 401, calls handleSessionExpired().
+  // For any other error (400, 403, 404, 500, network), throws so caller can show toast.
+  // CHANGE: withAuth helper — 2026-12-02
+  // Runs an async request, retrying once with a fresh Clerk token on 401.
+  // If retry also fails with 401, calls handleSessionExpired().
+  // For any other error (400, 403, 404, 500, network), throws so caller can show toast.
+  const withAuth = async (fn) => {
+    try {
+      return await fn(await getClerkToken());
+    } catch (err) {
+      if (err.response?.status === 401) {
+        const newToken = await getClerkToken({ skipCache: true });
+        if (newToken) {
+          setClerkToken(newToken);
+          return await fn(newToken);
+        }
+        handleSessionExpired();
+        return Promise.reject(err);
+      }
+      throw err;
+    }
+  };
   const [user, setUser] = useState(null);
   const [authError, setAuthError] = useState("");
   const [isInitializing, setIsInitializing] = useState(true);
@@ -3230,6 +3255,7 @@ function App() {
   const [searchTerm, setSearchTerm] = useState("");
   const [searchScope, setSearchScope] = useState("all"); // "all" | "links" | "campaigns" | "pages"
   const searchInputRef = useRef(null);
+  const createLinkRef = useRef(false);
 
   useEffect(() => {
     const handleGlobalSearchKey = (e) => {
@@ -3711,11 +3737,13 @@ function App() {
       if (!link || !token) return;
       setTogglingLinkId(link._id);
       try {
-        const res = await axios.patch(
-          `${API_URL}/${link._id}/toggle-pause`,
-          {},
-          { headers: { Authorization: `Bearer ${getAuthToken()}` } }
-        );
+        const res = await withAuth(async (token) => {
+          return axios.patch(
+            `${API_URL}/${link._id}/toggle-pause`,
+            {},
+            { headers: { Authorization: `Bearer ${token}` } }
+          );
+        });
         if (res.data?.success && res.data?.data) {
           const updated = res.data.data;
           setLinks((prev) =>
@@ -3753,7 +3781,7 @@ function App() {
       if (!link || !token) return;
       try {
         await axios.delete(`${API_URL}/${link._id}`, {
-          headers: { Authorization: `Bearer ${getAuthToken()}` },
+          headers: { Authorization: `Bearer ${token}` },
         });
         setLinks((prev) => prev.filter((l) => l._id !== link._id));
         setSelectedDrawerLink((prev) => (prev?._id === link._id ? null : prev));
@@ -3774,7 +3802,7 @@ function App() {
         const res = await axios.post(
           `${API_URL}/bulk`,
           { action, linkIds, tag },
-          { headers: { Authorization: `Bearer ${getAuthToken()}` } }
+          { headers: { Authorization: `Bearer ${token}` } }
         );
         if (action === "pause") {
           setLinks((prev) =>
@@ -3974,32 +4002,68 @@ function App() {
     };
   }, [isClerkSignedIn, getClerkToken, signOut]);
 
-  // Axios interceptor handles only Clerk session failures
+  // Axios request interceptor: fresh Clerk token before every request
+  // Axios response interceptor: retry once with fresh token on 401
   useEffect(() => {
-    const interceptor = axios.interceptors.response.use(
+    const requestInterceptor = axios.interceptors.request.use(
+      async (config) => {
+        try {
+          const token = await getClerkToken();
+          if (token) {
+            config.headers.Authorization = `Bearer ${token}`;
+          }
+        } catch {
+          // If Clerk is not signed in, fall back to stored token
+        }
+        return config;
+      },
+      (error) => Promise.reject(error)
+    );
+
+    const responseInterceptor = axios.interceptors.response.use(
       (response) => response,
       async (err) => {
         const originalRequest = err.config;
         if (
           err.response?.status === 401 &&
           originalRequest &&
-          !originalRequest._retry &&
-          isClerkSignedIn &&
-          getAuthToken()
+          !originalRequest._retry
         ) {
           originalRequest._retry = true;
-          handleSessionExpired("Your login session expired. Please sign in again.");
+          try {
+            const freshToken = await getClerkToken({ skipCache: true });
+            if (freshToken) {
+              originalRequest.headers.Authorization = `Bearer ${freshToken}`;
+              return axios(originalRequest);
+            }
+          } catch {}
+          handleSessionExpired();
         }
         return Promise.reject(err);
       }
     );
 
     return () => {
-      axios.interceptors.response.eject(interceptor);
+      axios.interceptors.request.eject(requestInterceptor);
+      axios.interceptors.response.eject(responseInterceptor);
     };
-  }, [isClerkSignedIn, handleSessionExpired]);
+  }, [getClerkToken, handleSessionExpired]);
 
-  // Load initial profile and links
+  // Refresh click token on tab visibility change
+  useEffect(() => {
+    const handleVisibilityChange = async () => {
+      if (document.visibilityState === "visible") {
+        try {
+          const token = await getClerkToken();
+          if (token) {
+            setClerkToken(token);
+          }
+        } catch {}
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }, [getClerkToken, setClerkToken]);
   useEffect(() => {
     if (!getAuthToken()) return;
     let isMounted = true;
@@ -4748,6 +4812,9 @@ function App() {
     setCreateError("");
     setCreateSuccessLink(null);
 
+    if (createLinkRef.current) return;
+    createLinkRef.current = true;
+
     try {
       const payload = {
         originalUrl: newUrlInput.trim(),
@@ -4764,11 +4831,11 @@ function App() {
           : [],
       };
 
-      const res = await axios.post(
-        API_URL,
-        payload,
-        { headers: { Authorization: `Bearer ${getAuthToken()}` } }
-      );
+      const res = await withAuth(async (tokenOverride) => {
+        return axios.post(API_URL, payload, {
+          headers: { Authorization: `Bearer ${tokenOverride}` },
+        });
+      });
 
       const created = res.data?.data;
       if (created) {
@@ -4789,12 +4856,14 @@ function App() {
       }
     } catch (err) {
       if (err.response?.status === 401) {
-        handleSessionExpired();
+        // withAuth already called handleSessionExpired on retry failure
+        setCreateError(err.response?.data?.message || "Session expired. Please log in again.");
       } else {
         setCreateError(err.response?.data?.message || "Failed to create short link.");
       }
     } finally {
       setCreateLoading(false);
+      createLinkRef.current = false;
     }
   };
 
@@ -4808,7 +4877,7 @@ function App() {
 
     try {
       const res = await axios.get(`${API_URL}/${link.shortCode}/analytics`, {
-        headers: { Authorization: `Bearer ${getAuthToken()}` },
+        headers: { Authorization: `Bearer ${token}` },
       });
       setDetailAnalytics(res.data);
     } catch (err) {

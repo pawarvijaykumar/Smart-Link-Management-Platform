@@ -420,8 +420,75 @@ export default function DashboardActivityView({
   // ---------------------------------------------------------------------------
   // 4. Render
   // ---------------------------------------------------------------------------
+  // KPI cards data derived from fetched analytics
+  const totalLinks = topLinks.length;
+  const totalClicks = activityData ? activityData.total : 0;
+  const avgClicksPerLink = totalLinks > 0 ? (activityData ? activityData.total / totalLinks : 0) : 0;
+  const activeLinks = activityData ? activityData.activeDays : 0;
+
   return (
     <div className="activity-view-container" role="region" aria-label="Activity Analytics">
+      {/* =====================================================================
+          ROW 0: KPI CARDS (2-column grid on mobile ≥360px, single-column below)
+          ===================================================================== */}
+      <FadeContent distance={4}>
+        <div className="kpi-grid-row">
+          {/* Card 1: Total Links */}
+          <div
+            className="kpi-card kpi-total-links"
+            aria-label="Total links"
+          >
+            <div className="kpi-card-icon">
+              <Link size={20} className="kpi-icon" />
+            </div>
+            <h4 className="kpi-card-title">Total Links</h4>
+            <p className="kpi-card-number">{totalLinks}</p>
+          </div>
+
+          {/* Card 2: Total Clicks */}
+          <div
+            className="kpi-card kpi-total-clicks"
+            aria-label="Total clicks"
+          >
+            <div className="kpi-card-icon">
+              <Zap size={20} className="kpi-icon" />
+            </div>
+            <h4 className="kpi-card-title">Total Clicks</h4>
+            <p className="kpi-card-number">
+              {totalClicks.toLocaleString()}
+            </p>
+          </div>
+
+          {/* Card 3: Average Clicks per Link */}
+          <div
+            className="kpi-card kpi-avg-clicks"
+            aria-label="Average clicks per link"
+          >
+            <div className="kpi-card-icon">
+              <TrendingUp size={20} className="kpi-icon" />
+            </div>
+            <h4 className="kpi-card-title">Avg Clicks/Link</h4>
+            <p className="kpi-card-number">
+              {(avgClicksPerLink > 0 ? avgClicksPerLink.toFixed(1) : 0).toString()}
+            </p>
+          </div>
+
+          {/* Card 4: Active Links (active days) */}
+          <div
+            className="kpi-card kpi-active-links"
+            aria-label="Active links"
+          >
+            <div className="kpi-card-icon">
+              <Flame size={20} className="kpi-icon" />
+            </div>
+            <h4 className="kpi-card-title">Active Links</h4>
+            <p className="kpi-card-number">
+              {activityData ? activityData.activeDays : 0}
+            </p>
+          </div>
+        </div>
+      </FadeContent>
+
       {/* =====================================================================
           ROW 1: INSIGHTS STRIP (Full Width, 3 Columns)
           ===================================================================== */}

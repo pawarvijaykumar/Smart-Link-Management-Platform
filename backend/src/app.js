@@ -7,6 +7,20 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import { clerkMiddleware } from "@clerk/express";
 
+// Validate Clerk environment variables on startup
+const CLERK_PUBLISHABLE_KEY = process.env.CLERK_PUBLISHABLE_KEY;
+const CLERK_SECRET_KEY = process.env.CLERK_SECRET_KEY;
+
+if (!CLERK_PUBLISHABLE_KEY || !CLERK_PUBLISHABLE_KEY.startsWith("pk_")) {
+  console.error("CLERK_PUBLISHABLE_KEY must be set and start with 'pk_'");
+  process.exit(1);
+}
+
+if (!CLERK_SECRET_KEY || !CLERK_SECRET_KEY.startsWith("sk_")) {
+  console.error("CLERK_SECRET_KEY must be set and start with 'sk_'");
+  process.exit(1);
+}
+
 import userRoutes from "./routes/user.routes.js";
 import healthRoutes from "./routes/health.routes.js";
 import uploadRoutes from "./routes/upload.routes.js";

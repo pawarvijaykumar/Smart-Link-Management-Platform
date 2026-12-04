@@ -170,8 +170,8 @@ const createLink = async (req, res) => {
       tags: validatedTags,
     });
 
-    // CHANGE: Notifications Step 3A/4E — 2026-11-05
-    // Safely create an in-app notification for the user without breaking link creation if notification saving fails
+    // Create notification for the new link
+    // If notification creation fails, delete the link to keep data consistent
     try {
       await Notification.create({
         user: req.user.userId,
@@ -182,7 +182,12 @@ const createLink = async (req, res) => {
         idempotencyKey: `link_created:${link._id}`,
       });
     } catch (notifError) {
-      console.error("Non-blocking notification creation error:", notifError);
+      console.error("Notification creation failed, deleting link:", notifError.message);
+      await Link.findByIdAndDelete(link._id);
+      return res.status(500).json({
+        success: false,
+        message: "Failed to create link notification. Link creation rolled back.",
+      });
     }
 
     return res.status(201).json({

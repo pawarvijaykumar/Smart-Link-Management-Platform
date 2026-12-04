@@ -1682,14 +1682,27 @@ html[data-theme="dark"] .mkt-stat-top-country {
    ============================================================================= */
 .mkt-docs-layout {
   display: grid;
-  grid-template-columns: 260px 1fr;
+  /* CHANGE: 2026-12-05 — Use minmax(0, 1fr) so the content column can shrink
+     below its min-content width; long code lines scroll inside .mkt-code-block
+     instead of expanding the page. */
+  grid-template-columns: 260px minmax(0, 1fr);
   gap: 48px;
-  padding: 48px 0 88px;
+  /* CHANGE: 2026-12-05 — Reduce top padding to remove excessive blank space
+     between the fixed navbar and the docs heading. */
+  padding: 24px 0 88px;
 }
 
 @media (max-width: 860px) {
   .mkt-docs-layout {
-    grid-template-columns: 1fr;
+    /* CHANGE: 2026-12-05 — Reduced top padding from 24px to 16px so the
+       documentation heading appears naturally below the fixed navbar on mobile,
+       instead of being separated by excessive vertical space. */
+    padding: 16px 0 88px;
+    /* CHANGE: 2026-12-05 — Reduced grid row gap from 48px to 32px so the
+       documentation section starts naturally below the navigation menu on mobile,
+       with a comfortable spacing instead of a huge blank area. */
+    gap: 32px;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1734,6 +1747,9 @@ html[data-theme="dark"] .mkt-stat-top-country {
 
 .mkt-docs-content {
   max-width: 800px;
+  /* CHANGE: 2026-12-05 — Allow the content column to shrink so code blocks
+     scroll internally instead of overflowing the grid/page. */
+  min-width: 0;
 }
 
 .mkt-method-badge {
@@ -1757,7 +1773,17 @@ html[data-theme="dark"] .mkt-stat-top-country {
   font-family: var(--font-mono, monospace);
   font-size: 13px;
   overflow-x: auto;
+  /* CHANGE: 2026-12-05 — min-width: 0 lets the block scroll internally within
+     the constrained grid column instead of expanding the page width. */
+  min-width: 0;
   margin: 14px 0 24px;
+}
+
+.mkt-code-block pre,
+.mkt-code-block code {
+  /* CHANGE: 2026-12-05 — keep code lines on one line (no wrapping) so the
+     horizontal scroller reveals the full content. */
+  white-space: pre;
 }
 
 .mkt-copy-btn {

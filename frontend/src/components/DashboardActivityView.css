@@ -71,8 +71,96 @@
 }
 
 /* -----------------------------------------------------------------------------
-   12-Column Grid Layout
+   KPI Grid Cards
    ----------------------------------------------------------------------------- */
+.kpi-grid-row {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+/* Mobile: single-column below 360px; 2-column grid at 360px and up */
+@media (max-width: 359px) {
+  .kpi-grid-row {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (min-width: 360px) and (max-width: 768px) {
+  .kpi-grid-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.kpi-card {
+  background: var(--surface-1, #12141a);
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.08));
+  border-radius: 10px;
+  padding: 14px 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+}
+
+[data-theme="light"] .kpi-card {
+  background: #ffffff;
+  border-color: #e5e7eb;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.kpi-card-icon {
+  width: 32px;
+  height: 32px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kpi-icon {
+  width: 20px;
+  height: 20px;
+  color: var(--primary, var(--accent));
+}
+
+.kpi-card-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted, #71717a);
+  margin: 4px 0 2px 0;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.kpi-card-number {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-primary, #ffffff);
+  margin: 2px 0 0 0;
+  line-height: 1.2;
+}
+
+[data-theme="light"] .kpi-card-number {
+  color: #111827;
+}
+
+/* Reduce gaps between KPI grid and insights strip */
+@media (max-width: 768px) {
+  .kpi-grid-row {
+    margin-bottom: 8px !important;
+  }
+
+  .insights-strip-card {
+    margin-top: 8px !important;
+  }
+}
+
+/* ==========================================================================
+   Mobile-First Overrides (768px Tablet & Mobile Stacking)
+   ========================================================================== */
 .activity-grid-12 {
   display: grid;
   grid-template-columns: repeat(12, 1fr);
@@ -1177,6 +1265,26 @@
     flex-direction: column;
     gap: 10px;
   }
+
+  /* --- Compact KPI cards on mobile --- */
+  .activity-card {
+    padding: 12px 14px;
+    border-radius: 8px;
+  }
+  
+  .card-header-row {
+    margin-bottom: 10px;
+    gap: 8px;
+  }
+  
+  .card-title {
+    font-size: 13px;
+    margin: 0 0 2px 0;
+  }
+  
+  .card-subtitle {
+    font-size: 11px;
+  }
 }
 
 /* -----------------------------------------------------------------------------
@@ -1588,6 +1696,25 @@ body {
   overflow: hidden !important;
 }
 
+/* --- Compact year dropdown on mobile --- */
+@media (max-width: 768px) {
+  .year-dropdown {
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 8px !important;
+    font-size: 12px !important;
+  }
+
+  .year-dropdown-value {
+    font-size: 12px !important;
+  }
+
+  .year-dropdown-arrow {
+    width: 12px !important;
+    height: 12px !important;
+  }
+}
+
 /* ==========================================================================
    Mobile-First Overrides (360px–430px target, < 640px stacked tables)
    ========================================================================== */
@@ -1901,4 +2028,23 @@ body {
 .activity-card {
   max-width: 100% !important;
   overflow: hidden !important;
+}
+
+/* --- Compact year dropdown on mobile --- */
+@media (max-width: 768px) {
+  .year-dropdown {
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 8px !important;
+    font-size: 12px !important;
+  }
+
+  .year-dropdown-value {
+    font-size: 12px !important;
+  }
+
+  .year-dropdown-arrow {
+    width: 12px !important;
+    height: 12px !important;
+  }
 }
