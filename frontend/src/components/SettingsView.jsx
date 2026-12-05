@@ -55,10 +55,11 @@ function formatSessionDate(dateStr) {
 // -----------------------------------------------------------------------------
 // Component: SettingsView
 // -----------------------------------------------------------------------------
+import { API_BASE } from "../apiBase";
 export default function SettingsView({
   user,
   token,
-  apiBaseUrl = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || "http://localhost:5000",
+  apiBaseUrl = API_BASE,
   onUserUpdate,
   onLogout,
 }) {
