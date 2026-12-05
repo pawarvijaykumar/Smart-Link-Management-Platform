@@ -840,16 +840,18 @@ export default function SettingsView({
             className="settings-user-profile-modal"
             onClick={(e) => e.stopPropagation()}
             style={{
-              background: "var(--surface)",
+              background: "#FFFFFF",
               border: "1px solid var(--border)",
-              borderRadius: "var(--radius-card, 12px)",
-              width: "min(90vw, 520px)",
-              maxHeight: "90vh",
+              borderRadius: "16px",
+              width: "min(920px, calc(100vw - 32px))",
+              maxHeight: "min(720px, calc(100vh - 48px))",
               overflow: "auto",
-              boxShadow: "var(--shadow-lg)",
+              overflowX: "hidden",
+              boxSizing: "border-box",
+              boxShadow: "0 12px 40px rgba(43, 29, 20, 0.18)",
             }}
           >
-            <div style={{ padding: "20px", display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--border)" }}>
+            <div style={{ padding: "24px", display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--border)" }}>
               <h2 style={{ margin: 0, fontSize: "16px", fontWeight: 600, color: "var(--text)" }}>Manage account</h2>
               <button
                 type="button"
@@ -868,6 +870,92 @@ export default function SettingsView({
             </div>
             <div style={{ padding: "20px" }}>
               <UserProfile
+                appearance={{
+                  variables: {
+                    colorPrimary: "#7A4A2B",
+                    colorPrimaryForeground: "#FFFFFF",
+                    colorForeground: "#2B1D14",
+                    colorBackground: "#FFFFFF",
+                    colorInput: "#FFFFFF",
+                    colorInputForeground: "#2B1D14",
+                    colorBorder: "#A08D78",
+                    colorPlaceholder: "#8A7A6B",
+                    colorRing: "#7A4A2B",
+                    borderRadius: "8px",
+                    fontFamily: "'Geist', sans-serif",
+                    fontSize: "14px",
+                    fontWeight: {
+                      normal: 500,
+                      medium: 600,
+                      semibold: 600,
+                      bold: 600,
+                    },
+                  },
+                  elements: {
+                    rootBox: {
+                      width: "100%",
+                      backgroundColor: "#FFFFFF",
+                      border: "none",
+                      boxShadow: "none",
+                      borderRadius: 0,
+                      padding: 0,
+                    },
+                    cardBox: {
+                      width: "min(920px, calc(100vw - 32px))",
+                      maxHeight: "min(720px, calc(100vh - 48px))",
+                      backgroundColor: "#FFFFFF",
+                      border: "1px solid var(--border)",
+                      boxShadow: "0 4px 20px rgba(0, 0, 0, 0.15)",
+                      borderRadius: "16px",
+                      padding: 0,
+                    },
+                    card: {
+                      width: "100%",
+                      backgroundColor: "#FFFFFF",
+                      border: "none",
+                      boxShadow: "none",
+                      borderRadius: "16px",
+                      padding: 0,
+                    },
+                    footer: {
+                      backgroundColor: "#FFFFFF",
+                      border: "none",
+                      boxShadow: "none",
+                      borderRadius: 0,
+                      padding: "16px 0",
+                      marginTop: "16px",
+                      textAlign: "center",
+                      fontSize: 12,
+                      color: "#6B5B4B",
+                    },
+                    formButtonPrimary: {
+                      height: "40px",
+                      fontSize: "14px",
+                      fontWeight: 600,
+                      backgroundColor: "#7A4A2B",
+                      borderRadius: "8px",
+                      boxShadow: "none",
+                    },
+                    input: {
+                      height: "40px",
+                      backgroundColor: "#FFFFFF",
+                      border: "1px solid #A08D78",
+                      borderRadius: "8px",
+                    },
+                    socialButtonsBlockButton: {
+                      height: "40px",
+                      width: "100%",
+                      border: "1px solid #A08D78",
+                      borderRadius: "8px",
+                      boxShadow: "none",
+                      backgroundColor: "#FFFFFF",
+                    },
+                    socialButtonsBlockButtonText: {
+                      fontSize: 14,
+                      fontWeight: 500,
+                    },
+                  },
+                }}
                 onFinished={handleCloseUserProfile}
               />
             </div>

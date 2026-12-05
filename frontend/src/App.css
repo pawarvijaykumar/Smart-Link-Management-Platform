@@ -3157,15 +3157,17 @@ button {
 
 .auth-panel-inner {
   width: 100%;
-  height: 100%;
-  padding: 22px 30px;
+  height: auto;
+  min-height: 640px;
+  padding: 32px;
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
+  justify-content: center;
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-width: none;
   -ms-overflow-style: none;
+  box-sizing: border-box;
 }
 
 .auth-panel-inner::-webkit-scrollbar {
@@ -3177,7 +3179,7 @@ button {
   display: flex;
   align-items: center;
   gap: 9px;
-  margin-bottom: 10px;
+  margin-bottom: 16px;
 }
 
 .auth-logo-icon {
@@ -3218,7 +3220,7 @@ button {
 
 /* Title Section */
 .auth-title-section {
-  margin-bottom: 12px;
+  margin-bottom: 16px;
 }
 
 .auth-title-section h2 {
@@ -3233,6 +3235,28 @@ button {
   margin: 0;
   font-size: 12.5px;
   line-height: 1.4;
+  color: var(--text-muted);
+}
+
+/* Helper text with lock icon, sits above Clerk form */
+.auth-form-helper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  margin-bottom: 16px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.auth-form-helper .auth-helper-icon {
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.auth-form-hint {
+  margin: 16px 0 0 0;
+  font-size: 12px;
   color: var(--text-muted);
 }
 
@@ -3384,20 +3408,20 @@ button {
 }
 
 .auth-submit-btn:not(:disabled):not([disabled]):not(.specular-button--disabled) {
-  background: var(--primary) !important;
-  border: 1px solid var(--primary) !important;
-  color: var(--on-primary, #ffffff) !important;
+  background: #7A4A2B !important;
+  border: 1px solid #7A4A2B !important;
+  color: #FFFFFF !important;
   opacity: 1 !important;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08) !important;
+  box-shadow: none !important;
   cursor: pointer !important;
   pointer-events: auto !important;
 }
 
 .auth-submit-btn:not(:disabled):not([disabled]):not(.specular-button--disabled):hover {
-  background: var(--primary-hover) !important;
-  border-color: var(--primary-hover) !important;
+  background: #5A3A1E !important;
+  border-color: #5A3A1E !important;
   transform: translateY(-1px);
-  box-shadow: 0 3px 6px rgba(16, 24, 40, 0.12) !important;
+  box-shadow: none !important;
 }
 
 .auth-submit-btn:disabled,
@@ -3457,7 +3481,7 @@ button {
 .auth-divider {
   display: flex;
   align-items: center;
-  margin: 10px 0;
+  margin: 12px 0;
   text-align: center;
 }
 
@@ -3480,7 +3504,8 @@ button {
 /* Auth Social Buttons (Google, GitHub, LinkedIn) */
 .auth-social-group {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr;
+  grid-template-rows: auto auto auto;
   gap: 8px;
   width: 100%;
 }
@@ -3492,15 +3517,15 @@ button {
 
 .auth-social-btn {
   width: 100%;
-  height: 38px;
+  height: 40px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-btn, 8px);
-  color: var(--text);
+  background: #FFFFFF;
+  border: 1px solid #A08D78;
+  border-radius: 8px;
+  color: #2B1D14;
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
@@ -3510,9 +3535,9 @@ button {
 }
 
 .auth-social-btn:hover {
-  background: var(--surface);
-  border-color: var(--primary);
-  color: var(--text);
+  background: #FFFFFF;
+  border-color: #A08D78;
+  color: #2B1D14;
   transform: translateY(-1px);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
 }

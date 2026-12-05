@@ -116,7 +116,7 @@ export default function ChangelogPage({ token, onNavigate }) {
       }
     );
 
-    const monthEls = document.querySelectorAll(".cl-month-section");
+    const monthEls = document.querySelectorAll(".chg-month-section");
     monthEls.forEach((el) => observer.observe(el));
 
     return () => {
@@ -129,7 +129,7 @@ export default function ChangelogPage({ token, onNavigate }) {
   useLayoutEffect(() => {
     const updateLine = () => {
       if (!trackRef.current || !lineRef.current) return;
-      const dots = trackRef.current.querySelectorAll(".cl-timeline-dot");
+      const dots = trackRef.current.querySelectorAll(".chg-timeline-dot");
       if (dots.length < 2) {
         lineRef.current.style.display = "none";
         return;
@@ -243,17 +243,17 @@ export default function ChangelogPage({ token, onNavigate }) {
       currentPath="/changelog"
       onNavigate={onNavigate}
     >
-      <div className="cl-page-root">
+      <div className="chg-page-root">
         {/* Header Section */}
-        <header className="cl-header">
-          <h1 className="cl-title">Changelog</h1>
-          <p className="cl-subtitle">
+        <header className="chg-header">
+          <h1 className="chg-title">Changelog</h1>
+          <p className="chg-subtitle">
             New features, improvements and fixes in SmartLink.
           </p>
 
           {/* Filter Chips */}
-          <div className="cl-filters-wrapper">
-            <nav className="cl-filters-nav" aria-label="Changelog category filters">
+          <div className="chg-filters-wrapper">
+            <nav className="chg-filters-nav" aria-label="Changelog category filters">
               {CATEGORIES.map((cat) => {
                 const isSelected = selectedCategory === cat.key;
                 return (
@@ -265,7 +265,7 @@ export default function ChangelogPage({ token, onNavigate }) {
                       setSelectedCategory(cat.key);
                       setVisibleCount(12);
                     }}
-                    className={`cl-filter-chip ${isSelected ? "cl-filter-chip--active" : ""}`}
+                    className={`chg-filter-chip ${isSelected ? "chg-filter-chip--active" : ""}`}
                   >
                     {cat.label}
                   </button>
@@ -276,28 +276,28 @@ export default function ChangelogPage({ token, onNavigate }) {
         </header>
 
         {/* 1px Divider Line Between Header and Timeline */}
-        <div className="cl-header-divider" aria-hidden="true" />
+        <div className="chg-header-divider" aria-hidden="true" />
 
         {/* 2-Column Layout: Left Sticky Months + Centre Max-760px Timeline */}
-        <div className="cl-main-layout">
+        <div className="chg-main-layout">
           {/* Left Column (Sticky Month List - hidden when results are empty) */}
           {filteredEntries.length > 0 && (
-            <aside className="cl-col-left" aria-label="Months">
-              <div className="cl-sticky-months">
-                <span className="cl-months-nav-title">Months</span>
-                <nav className="cl-months-nav">
+            <aside className="chg-col-left" aria-label="Months">
+              <div className="chg-sticky-months">
+                <span className="chg-months-nav-title">Months</span>
+                <nav className="chg-months-nav">
                   {groupedEntries.map((group) => {
                     const isActive = activeMonth === group.monthYear;
                     return (
                       <button
                         key={group.monthYear}
                         type="button"
-                        className={`cl-month-nav-btn ${isActive ? "active" : ""}`}
+                        className={`chg-month-nav-btn ${isActive ? "active" : ""}`}
                         onClick={() => handleMonthScroll(group.monthYear)}
                         aria-current={isActive ? "true" : undefined}
                       >
-                        <span className="cl-month-nav-dot" aria-hidden="true" />
-                        <span className="cl-month-nav-text">{group.monthYear}</span>
+                        <span className="chg-month-nav-dot" aria-hidden="true" />
+                        <span className="chg-month-nav-text">{group.monthYear}</span>
                       </button>
                     );
                   })}
@@ -308,17 +308,17 @@ export default function ChangelogPage({ token, onNavigate }) {
 
           {/* Centre Column (Max 760px): The Timeline */}
           <div
-            className="cl-timeline-column"
+            className="chg-timeline-column"
             style={filteredEntries.length === 0 ? { maxWidth: "100%", margin: "0 auto" } : undefined}
           >
             {filteredEntries.length === 0 ? (
-              <p className="cl-empty-line" role="status">
+              <p className="chg-empty-line" role="status">
                 No updates in this category yet.
               </p>
             ) : (
-              <div className="cl-timeline-track" ref={trackRef}>
+              <div className="chg-timeline-track" ref={trackRef}>
                 {/* 1px dashed vertical line running behind dots from first to last entry */}
-                <div className="cl-timeline-line" ref={lineRef} aria-hidden="true" />
+                <div className="chg-timeline-line" ref={lineRef} aria-hidden="true" />
 
                 {groupedEntries.map((monthGroup, mIdx) => {
                   const slug = monthGroup.monthYear.toLowerCase().replace(/\s+/g, "-");
@@ -327,15 +327,15 @@ export default function ChangelogPage({ token, onNavigate }) {
                       key={monthGroup.monthYear}
                       id={`month-${slug}`}
                       data-month={monthGroup.monthYear}
-                      className="cl-month-section"
+                      className="chg-month-section"
                     >
                       {/* 1px Divider Line between months */}
                       {mIdx > 0 && (
-                        <div className="cl-month-divider" aria-hidden="true" />
+                        <div className="chg-month-divider" aria-hidden="true" />
                       )}
 
-                      <div className="cl-month-heading-row">
-                        <h2 className="cl-month-heading">{monthGroup.monthYear}</h2>
+                      <div className="chg-month-heading-row">
+                        <h2 className="chg-month-heading">{monthGroup.monthYear}</h2>
                       </div>
 
                       {/* Releases under this month */}
@@ -343,15 +343,15 @@ export default function ChangelogPage({ token, onNavigate }) {
                         const hasMultipleEntries = release.items.length >= 2;
 
                         return (
-                          <div key={release.heading} className="cl-release-group">
+                          <div key={release.heading} className="chg-release-group">
                             {/* Render separate release heading ONLY when release contains 2 or more entries */}
                             {hasMultipleEntries && (
-                              <div className="cl-release-heading-row">
-                                <h3 className="cl-release-heading">{release.heading}</h3>
+                              <div className="chg-release-heading-row">
+                                <h3 className="chg-release-heading">{release.heading}</h3>
                               </div>
                             )}
 
-                            <ol className="cl-timeline-list">
+                            <ol className="chg-timeline-list">
                               {release.items.map((entry) => {
                                 const isHighlighted = highlightedId === entry.id;
                                 const isLatest = entry.id === latestEntryId;
@@ -363,11 +363,11 @@ export default function ChangelogPage({ token, onNavigate }) {
                                   <li
                                     key={entry.id}
                                     id={entry.id}
-                                    className="cl-timeline-item"
+                                    className="chg-timeline-item"
                                   >
                                     {/* Neutral grey dot aligned vertically with meta line */}
                                     <span
-                                      className="cl-timeline-dot"
+                                      className="chg-timeline-dot"
                                       aria-hidden="true"
                                     />
 
@@ -375,32 +375,32 @@ export default function ChangelogPage({ token, onNavigate }) {
                                         If release has 1 entry: show "v2.5 - Nov 22" inline.
                                         If release has 2+ entries: date was shown in release heading above,
                                         so show "Feature" (plain muted text) + "New" only on latest. */}
-                                    <div className="cl-entry-meta">
+                                    <div className="chg-entry-meta">
                                       {!hasMultipleEntries && (
                                         <>
-                                          <span className="cl-mono-meta">
+                                          <span className="chg-mono-meta">
                                             {release.heading}
                                           </span>
-                                          <span className="cl-meta-separator" aria-hidden="true">·</span>
+                                          <span className="chg-meta-separator" aria-hidden="true">·</span>
                                         </>
                                       )}
-                                      <span className="cl-category-plain">
+                                      <span className="chg-category-plain">
                                         {categoryName}
                                       </span>
                                       {isLatest && (
                                         <>
-                                          <span className="cl-meta-separator" aria-hidden="true">·</span>
-                                          <span className="cl-new-label">New</span>
+                                          <span className="chg-meta-separator" aria-hidden="true">·</span>
+                                          <span className="chg-new-label">New</span>
                                         </>
                                       )}
                                     </div>
 
                                     {/* Card Content without internal dividers */}
                                     <article
-                                      className={`cl-entry-card ${isHighlighted ? "cl-card--highlighted" : ""}`}
+                                      className={`chg-entry-card ${isHighlighted ? "chg-card--highlighted" : ""}`}
                                     >
-                                      <h4 className="cl-card-title">{entry.title}</h4>
-                                      <p className="cl-card-description">
+                                      <h4 className="chg-card-title">{entry.title}</h4>
+                                      <p className="chg-card-description">
                                         {entry.description}
                                       </p>
 
@@ -409,7 +409,7 @@ export default function ChangelogPage({ token, onNavigate }) {
                                         <a
                                           href={entry.link}
                                           onClick={(e) => handleLinkClick(entry.link, e)}
-                                          className="cl-learn-more-link"
+                                          className="chg-learn-more-link"
                                         >
                                           <span>Learn more</span>
                                           <ArrowRight size={13} strokeWidth={1.75} aria-hidden="true" />
@@ -431,7 +431,7 @@ export default function ChangelogPage({ token, onNavigate }) {
 
             {/* Pagination Button */}
             {filteredEntries.length > displayedEntries.length && (
-              <div className="cl-pagination-wrapper">
+              <div className="chg-pagination-wrapper">
                 <Button
                   variant="glass"
                   size="md"
@@ -445,18 +445,18 @@ export default function ChangelogPage({ token, onNavigate }) {
         </div>
 
         {/* Full-width strip below the timeline */}
-        <section className="cl-subscribe-strip" aria-labelledby="subscribe-heading">
-          <div className="cl-subscribe-strip-inner">
-            <div className="cl-subscribe-strip-left">
-              <h2 id="subscribe-heading" className="cl-subscribe-strip-title">
+        <section className="chg-subscribe-strip" aria-labelledby="subscribe-heading">
+          <div className="chg-subscribe-strip-inner">
+            <div className="chg-subscribe-strip-left">
+              <h2 id="subscribe-heading" className="chg-subscribe-strip-title">
                 Get product updates
               </h2>
-              <p className="cl-subscribe-strip-desc">
+              <p className="chg-subscribe-strip-desc">
                 Subscribe for release notes and major product announcements.
               </p>
             </div>
-            <form className="cl-subscribe-form-inline" onSubmit={handleSubscribe} noValidate>
-              <div className="cl-subscribe-input-wrap">
+            <form className="chg-subscribe-form-inline" onSubmit={handleSubscribe} noValidate>
+              <div className="chg-subscribe-input-wrap">
                 <Input
                   type="email"
                   placeholder="name@example.com"
@@ -466,14 +466,14 @@ export default function ChangelogPage({ token, onNavigate }) {
                   required
                 />
               </div>
-              <Button type="submit" variant="primary" size="md" className="cl-subscribe-submit-btn">
+              <Button type="submit" variant="primary" size="md" className="chg-subscribe-submit-btn">
                 Subscribe
               </Button>
             </form>
           </div>
           {subscribeStatus && (
             <div
-              className={`cl-subscribe-toast ${subscribeStatus === "error" ? "cl-subscribe-toast--error" : ""}`}
+              className={`chg-subscribe-toast ${subscribeStatus === "error" ? "chg-subscribe-toast--error" : ""}`}
               role="status"
             >
               {subscribeMessage}

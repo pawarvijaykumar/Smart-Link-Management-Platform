@@ -1,6 +1,6 @@
 // CHANGE: Clerk SignIn component — 2026-12-05
 import { useState, useEffect } from "react";
-import { Link2, Activity, Globe, QrCode } from "lucide-react";
+import { Link2, Activity, Globe, QrCode, Lock } from "lucide-react";
 import { SignIn, SignUp } from "@clerk/react";
 import { useTheme } from "./context/ThemeContext";
 import PageBackground from "./components/PageBackground";
@@ -77,26 +77,28 @@ function Login({ onLoginSuccess, initialError = "", initialMode = "login", onNav
     theme: "light",
     options: {
       elevation: "flush",
+      socialButtonsPlacement: "top",
+      socialButtonsVariant: "blockButton",
     },
     variables: {
-      accentColor: "#7A4A2B",
-      primaryColor: "#7A4A2B",
-      onPrimaryColor: "#FFFFFF",
-      surfaceColor: "#FAF7F2",
-      onSurfaceColor: "#231A12",
-      borderColor: "#E8DFD3",
-      placeholderColor: "#6B5B4B",
-      inputBgColor: "#FFFFFF",
-      inputTextColor: "#231A12",
-      inputBorderColor: "#E8DFD3",
-      inputFocusBorderColor: "#7A4A2B",
-      radius: "8px",
+      colorPrimary: "#7A4A2B",
+      colorPrimaryForeground: "#FFFFFF",
+      colorForeground: "#2B1D14",
+      colorBackground: "transparent",
+      colorInput: "#FFFFFF",
+      colorInputForeground: "#2B1D14",
+      colorBorder: "#A08D78",
+      colorPlaceholder: "#8A7A6B",
+      colorRing: "#7A4A2B",
+      borderRadius: "8px",
       fontFamily: "'Geist', sans-serif",
       fontSize: "14px",
-      fontWeightRegular: "500",
-      fontWeightMedium: "600",
-      fontWeightBold: "600",
-      borderWidth: "1px",
+      fontWeight: {
+        normal: 500,
+        medium: 600,
+        semibold: 600,
+        bold: 600,
+      },
       errorColor: "#B3402F",
       successColor: "#4F7A4A",
     },
@@ -107,12 +109,80 @@ function Login({ onLoginSuccess, initialError = "", initialMode = "login", onNav
       footerAction: {
         display: "none",
       },
-      cardBox: {
+      rootBox: {
         width: "100%",
         backgroundColor: "transparent",
+        border: "none",
+        boxShadow: "none",
+        borderRadius: 0,
+        padding: 0,
+      },
+      cardBox: {
+        width: "100%",
+        maxWidth: "400px",
+        backgroundColor: "transparent",
+        border: "none",
+        boxShadow: "none",
+        borderRadius: 0,
+        padding: 0,
+      },
+      card: {
+        width: "100%",
+        backgroundColor: "transparent",
+        border: "none",
+        boxShadow: "none",
+        borderRadius: 0,
+        padding: 0,
+      },
+      footer: {
+        backgroundColor: "transparent",
+        border: "none",
+        boxShadow: "none",
+        borderRadius: 0,
+        padding: "16px 0",
+        marginTop: "16px",
+        textAlign: "center",
+        fontSize: 12,
+        color: "#6B5B4B",
+      },
+      formButtonPrimary: {
+        height: "40px",
+        fontSize: "14px",
+        fontWeight: 600,
+        backgroundColor: "#7A4A2B",
+        backgroundImage: "none",
         borderRadius: "8px",
         boxShadow: "none",
-        border: "none",
+      },
+      input: {
+        height: "40px",
+        backgroundColor: "#FFFFFF",
+        border: "1px solid #A08D78",
+        borderRadius: "8px",
+      },
+      formFieldInput: {
+        "& label": {
+          fontSize: 13,
+          fontWeight: 500,
+        },
+      },
+      socialButtonsRoot: {
+        gap: 8,
+      },
+      socialButtons: {
+        gap: 8,
+      },
+      socialButtonsBlockButton: {
+        height: "40px",
+        width: "100%",
+        border: "1px solid #A08D78",
+        borderRadius: "8px",
+        boxShadow: "none",
+        backgroundColor: "#FFFFFF",
+      },
+      socialButtonsBlockButtonText: {
+        fontSize: 14,
+        fontWeight: 500,
       },
     },
   };
@@ -419,8 +489,15 @@ function Login({ onLoginSuccess, initialError = "", initialMode = "login", onNav
             {/* View Title */}
             <div className="auth-title-section">
               <h2>Welcome back</h2>
-              <p>Enter your email and we'll send you a code. No password needed.</p>
+              <p>Sign in to see how your links are performing.</p>
             </div>
+
+            {/* Helper text under the subtitle, above the form */}
+            <div className="auth-form-helper">
+              <Lock size={14} strokeWidth={2} className="auth-helper-icon" aria-hidden="true" />
+              <span>We email you a 6-digit code. No password to remember, nothing to leak.</span>
+            </div>
+            <p className="auth-form-hint">Use the same email as before to see your existing links.</p>
 
             {/* SignIn component from Clerk */}
             <SignIn
@@ -471,8 +548,15 @@ function Login({ onLoginSuccess, initialError = "", initialMode = "login", onNav
               {/* View Title */}
               <div className="auth-title-section">
                 <h2>Create your account</h2>
-                <p>Enter your email and we'll send a 6-digit code to verify it. No password needed.</p>
+                <p>Free to start. Create short links and see every click.</p>
               </div>
+
+              {/* Helper text under the subtitle, above the form */}
+              <div className="auth-form-helper">
+                <Lock size={14} strokeWidth={2} className="auth-helper-icon" aria-hidden="true" />
+                <span>We send a 6-digit code to verify your email. That keeps your links yours.</span>
+              </div>
+              <p className="auth-form-hint">Didn't get the code? Check your spam folder.</p>
 
               {/* SignUp component from Clerk */}
               <SignUp
