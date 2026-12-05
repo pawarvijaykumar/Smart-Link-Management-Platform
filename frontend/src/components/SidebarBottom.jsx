@@ -24,6 +24,7 @@ export default function SidebarBottom({
   totalLinks = 0,
   totalClicks = 0,
   user,
+  userDisplayName,
   onNavigate,
   onLogout,
 }) {
@@ -198,7 +199,7 @@ export default function SidebarBottom({
     setTheme(nextTheme);
   };
 
-  const username = user?.username || "Vijay";
+  const username = userDisplayName || user?.username || "Vijay";
   const userInitial = username.charAt(0).toUpperCase();
 
   return (

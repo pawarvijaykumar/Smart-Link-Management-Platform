@@ -3227,6 +3227,23 @@ function App() {
   const [authError, setAuthError] = useState("");
   const [isInitializing, setIsInitializing] = useState(true);
 
+  // Helper: derive a display name for the signed-in user.
+  // Prefers firstName, falls back to full name, then email local part
+  // with any "+..." subaddress stripped (e.g. kingpawar269+clerk_test@gmail.com -> kingpawar269).
+  const getUserDisplayName = (u) => {
+    if (!u) return "User";
+    const firstName = (u.firstName || "").trim();
+    if (firstName) return firstName;
+    const lastName = (u.lastName || "").trim();
+    const fullName = [firstName, lastName].filter(Boolean).join(" ").trim();
+    if (fullName) return fullName;
+    const email = u.email || "";
+    const localPart = email.split("@")[0] || "";
+    return localPart.split("+")[0] || "User";
+  };
+
+  const userDisplayName = getUserDisplayName(user);
+
   const {
     theme,
     setTheme,
@@ -5330,6 +5347,7 @@ function App() {
             links.reduce((sum, l) => sum + (l.clicks || 0), 0)
           }
           user={user}
+          userDisplayName={userDisplayName}
           onNavigate={navigateTo}
           onLogout={handleLogout}
         />
@@ -5590,26 +5608,16 @@ function App() {
               Create link
             </Button>
 
-            {/* 4. Avatar with online dot */}
-            <div
-              className="topbar-avatar-wrapper"
-              title={`Signed in as ${user?.username || "Vijay"}`}
-              aria-label={`Signed in as ${user?.username || "Vijay"}`}
-            >
-              <div className="user-avatar topbar-user-avatar">
-                {user?.username ? user.username.charAt(0).toUpperCase() : "V"}
-              </div>
-              <span className="user-online-dot topbar-online-dot" aria-label="Online" />
-            </div>
-
-            {/* CHANGE: Added Clerk UserButton for signed-in users — 2026-12-02 */}
+            {/* Clerk UserButton — the only avatar menu (manage account + sign out) */}
             {isClerkSignedIn && (
               <div className="topbar-avatar-wrapper">
                 <UserButton
                   appearance={{
-                    elements: {
-                      buttonPrimary: "backgroundColor: #0a2540"
-                    }
+                    variables: {
+                      colorPrimary: "#7A4A2B",
+                      colorPrimaryForeground: "#FFFFFF",
+                      fontFamily: "'Geist', sans-serif",
+                    },
                   }}
                 />
               </div>
@@ -5625,7 +5633,7 @@ function App() {
               <div className="page-greeting">
                 <div className="page-greeting-text">
                   <h1 style={{ margin: "0 0 6px", fontSize: "20px", fontWeight: "600", color: "var(--text)" }}>
-                    Welcome back, {user?.username || "Vijay"}!
+                    Welcome back, {userDisplayName}!
                   </h1>
                   <p>
                     {dashboardTab === "overview"

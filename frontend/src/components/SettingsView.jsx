@@ -12,13 +12,11 @@ import {
   Check,
   Lock,
   LogOut,
-  Key,
   Trash2,
   Smartphone,
   X,
-  Eye,
-  EyeOff,
 } from "lucide-react";
+import { UserProfile } from "@clerk/react";
 import {
   useTheme,
   LIGHT_PRESETS,
@@ -94,25 +92,11 @@ export default function SettingsView({
   const [savingProfile, setSavingProfile] = useState(false);
 
   // Security State
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [changingPassword, setChangingPassword] = useState(false);
-  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
-  const [showNewPassword, setShowNewPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [sessions, setSessions] = useState(() => user?.refreshTokens || []);
   const [revokingSessionId, setRevokingSessionId] = useState(null);
 
-  // Reset password visibility when navigating away from Security tab
-  useEffect(() => {
-    if (activeTab !== "security") {
-      setShowCurrentPassword(false);
-      setShowNewPassword(false);
-      setShowConfirmPassword(false);
-    }
-  }, [activeTab]);
-
+  // UserProfile modal state
+  const [showUserProfile, setShowUserProfile] = useState(false);
 
   // Danger Zone / Delete Account State
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -212,58 +196,13 @@ export default function SettingsView({
   // ---------------------------------------------------------------------------
   // Handlers: Security
   // ---------------------------------------------------------------------------
-  const handleChangePassword = async (e) => {
-    e.preventDefault();
-    if (!currentPassword) {
-      showToast("Current password is required", "error");
-      return;
-    }
-    if (!newPassword || newPassword.length < 8) {
-      showToast("New password must be at least 8 characters", "error");
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      showToast("New passwords do not match", "error");
-      return;
-    }
 
-    setChangingPassword(true);
-    try {
-      const activeToken = token;
-      const res = await axios.post(
-        `${apiBaseUrl}/api/v1/users/change-password`,
-        {
-          currentPassword,
-          newPassword,
-          confirmPassword,
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${activeToken}`,
-          },
-        }
-      );
+  const handleOpenUserProfile = () => {
+    setShowUserProfile(true);
+  };
 
-      if (res.status >= 200 && res.status < 300 && res.data?.success) {
-        showToast(res.data?.message || "Password updated successfully", "success");
-        setCurrentPassword("");
-        setNewPassword("");
-        setConfirmPassword("");
-        setShowCurrentPassword(false);
-        setShowNewPassword(false);
-        setShowConfirmPassword(false);
-      } else {
-        showToast(res.data?.message || "Failed to update password", "error");
-      }
-    } catch (err) {
-      const errorMsg =
-        err.response?.data?.message ||
-        err.response?.data?.error ||
-        "Failed to update password. Please check your credentials.";
-      showToast(errorMsg, "error");
-    } finally {
-      setChangingPassword(false);
-    }
+  const handleCloseUserProfile = () => {
+    setShowUserProfile(false);
   };
 
   const handleLogoutSession = async (session, isCurrent = false) => {
@@ -674,111 +613,42 @@ export default function SettingsView({
           {/* ================================================================= */}
           {activeTab === "security" && (
             <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-              {/* Change Password Form */}
+              {/* Email & Manage Account */}
               <div className="settings-section-card">
                 <div className="settings-section-header">
-                  <h2 className="settings-section-title">Change password</h2>
+                  <h2 className="settings-section-title">Email & account</h2>
                   <p className="settings-section-desc">
-                    Ensure your account is protected with a secure password.
+                    Sign in with email code. Manage your Clerk account profile below.
                   </p>
                 </div>
 
-                <form onSubmit={handleChangePassword} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-                  <div className="settings-form-group">
-                    <label htmlFor="settings-curr-pass" className="settings-label">
-                      Current password
-                    </label>
-                    <div className="settings-password-field-wrapper">
-                      <Input
-                        id="settings-curr-pass"
-                        type={showCurrentPassword ? "text" : "password"}
-                        value={currentPassword}
-                        onChange={(e) => setCurrentPassword(e.target.value)}
-                        placeholder="••••••••••••"
-                        autoComplete="current-password"
-                        style={{ paddingRight: "44px" }}
-                        required
-                      />
-                      <button
-                        type="button"
-                        className="settings-password-toggle-btn"
-                        onClick={() => setShowCurrentPassword((prev) => !prev)}
-                        aria-label={showCurrentPassword ? "Hide password" : "Show password"}
-                        aria-pressed={showCurrentPassword}
-                        title={showCurrentPassword ? "Hide password" : "Show password"}
-                      >
-                        {showCurrentPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                      </button>
-                    </div>
-                  </div>
+                <div className="settings-form-group">
+                  <label htmlFor="settings-email" className="settings-label">
+                    Email address
+                  </label>
+                  <Input
+                    id="settings-email"
+                    type="email"
+                    value={user?.email || ""}
+                    disabled
+                    readOnly
+                    icon={Lock}
+                  />
+                  <span className="settings-hint">
+                    Your email is used for sign-in codes. It cannot be changed directly here.
+                  </span>
+                </div>
 
-                  <div className="settings-form-group">
-                    <label htmlFor="settings-new-pass" className="settings-label">
-                      New password
-                    </label>
-                    <div className="settings-password-field-wrapper">
-                      <Input
-                        id="settings-new-pass"
-                        type={showNewPassword ? "text" : "password"}
-                        value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
-                        placeholder="At least 8 characters"
-                        autoComplete="new-password"
-                        style={{ paddingRight: "44px" }}
-                        required
-                      />
-                      <button
-                        type="button"
-                        className="settings-password-toggle-btn"
-                        onClick={() => setShowNewPassword((prev) => !prev)}
-                        aria-label={showNewPassword ? "Hide password" : "Show password"}
-                        aria-pressed={showNewPassword}
-                        title={showNewPassword ? "Hide password" : "Show password"}
-                      >
-                        {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="settings-form-group">
-                    <label htmlFor="settings-conf-pass" className="settings-label">
-                      Confirm new password
-                    </label>
-                    <div className="settings-password-field-wrapper">
-                      <Input
-                        id="settings-conf-pass"
-                        type={showConfirmPassword ? "text" : "password"}
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        placeholder="Repeat new password"
-                        autoComplete="new-password"
-                        style={{ paddingRight: "44px" }}
-                        required
-                      />
-                      <button
-                        type="button"
-                        className="settings-password-toggle-btn"
-                        onClick={() => setShowConfirmPassword((prev) => !prev)}
-                        aria-label={showConfirmPassword ? "Hide password" : "Show password"}
-                        aria-pressed={showConfirmPassword}
-                        title={showConfirmPassword ? "Hide password" : "Show password"}
-                      >
-                        {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div style={{ paddingTop: "8px" }}>
-                    <Button
-                      type="submit"
-                      variant="primary"
-                      size="md"
-                      loading={changingPassword}
-                    >
-                      Update password
-                    </Button>
-                  </div>
-                </form>
+                <div style={{ paddingTop: "8px" }}>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="md"
+                    onClick={handleOpenUserProfile}
+                  >
+                    Manage account
+                  </Button>
+                </div>
               </div>
 
               {/* Active Sessions List */}
@@ -949,6 +819,60 @@ export default function SettingsView({
             />
           </div>
         </Modal>
+      )}
+
+      {/* Clerk UserProfile modal */}
+      {showUserProfile && (
+        <div
+          className="settings-modal-backdrop"
+          onClick={handleCloseUserProfile}
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0, 0, 0, 0.4)",
+            zIndex: 2000,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <div
+            className="settings-user-profile-modal"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: "var(--surface)",
+              border: "1px solid var(--border)",
+              borderRadius: "var(--radius-card, 12px)",
+              width: "min(90vw, 520px)",
+              maxHeight: "90vh",
+              overflow: "auto",
+              boxShadow: "var(--shadow-lg)",
+            }}
+          >
+            <div style={{ padding: "20px", display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--border)" }}>
+              <h2 style={{ margin: 0, fontSize: "16px", fontWeight: 600, color: "var(--text)" }}>Manage account</h2>
+              <button
+                type="button"
+                onClick={handleCloseUserProfile}
+                style={{
+                  background: "none",
+                  border: "none",
+                  cursor: "pointer",
+                  color: "var(--text-muted)",
+                  padding: "4px",
+                  borderRadius: "6px",
+                }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+            <div style={{ padding: "20px" }}>
+              <UserProfile
+                onFinished={handleCloseUserProfile}
+              />
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

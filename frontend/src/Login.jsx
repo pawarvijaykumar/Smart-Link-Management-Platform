@@ -62,8 +62,22 @@ function Login({ onLoginSuccess, initialError = "", initialMode = "login", onNav
     }
   }, []);
 
+  // Sync panel mode with browser back/forward navigation
+  useEffect(() => {
+    const handlePopState = () => {
+      const path = window.location.pathname;
+      if (path === "/register") setMode("register");
+      else if (path === "/login") setMode("login");
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
   const appearance = {
     theme: "light",
+    options: {
+      elevation: "flush",
+    },
     variables: {
       accentColor: "#7A4A2B",
       primaryColor: "#7A4A2B",
@@ -86,12 +100,35 @@ function Login({ onLoginSuccess, initialError = "", initialMode = "login", onNav
       errorColor: "#B3402F",
       successColor: "#4F7A4A",
     },
+    elements: {
+      header: {
+        display: "none",
+      },
+      footerAction: {
+        display: "none",
+      },
+      cardBox: {
+        width: "100%",
+        backgroundColor: "transparent",
+        borderRadius: "8px",
+        boxShadow: "none",
+        border: "none",
+      },
+    },
   };
 
   const switchMode = (newMode) => {
     setMode(newMode);
     setError("");
     setSuccessMsg("");
+    const path = newMode === "register" ? "/register" : "/login";
+    if (typeof window !== "undefined" && window.location.pathname !== path) {
+      if (onNavigate) {
+        onNavigate(path);
+      } else {
+        window.history.pushState({}, "", path);
+      }
+    }
   };
 
   return (
@@ -350,6 +387,24 @@ function Login({ onLoginSuccess, initialError = "", initialMode = "login", onNav
           aria-label="Sign in"
         >
           <div className="auth-panel-inner">
+            {/* Back to home */}
+            <div className="auth-back-link-wrapper">
+              <a
+                href="/"
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (onNavigate) {
+                    onNavigate("/");
+                  } else {
+                    window.history.pushState({}, "", "/");
+                    window.dispatchEvent(new PopStateEvent("popstate"));
+                  }
+                }}
+                className="auth-back-link"
+              >
+                &larr; Back to home
+              </a>
+            </div>
             {/* Brand Header */}
             <div className="auth-brand">
               <div className="auth-logo-icon" aria-hidden="true">
@@ -364,7 +419,7 @@ function Login({ onLoginSuccess, initialError = "", initialMode = "login", onNav
             {/* View Title */}
             <div className="auth-title-section">
               <h2>Welcome back</h2>
-              <p>Sign in to continue to your account.</p>
+              <p>Enter your email and we'll send you a code. No password needed.</p>
             </div>
 
             {/* SignIn component from Clerk */}
@@ -372,6 +427,7 @@ function Login({ onLoginSuccess, initialError = "", initialMode = "login", onNav
               routing="virtual"
               appearance={appearance}
               redirectUrl="/dashboard"
+              withSignUp
             />
           </div>
         </section>
@@ -383,6 +439,24 @@ function Login({ onLoginSuccess, initialError = "", initialMode = "login", onNav
             aria-label="Sign up"
           >
             <div className="auth-panel-inner">
+              {/* Back to home */}
+              <div className="auth-back-link-wrapper">
+                <a
+                  href="/"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (onNavigate) {
+                      onNavigate("/");
+                    } else {
+                      window.history.pushState({}, "", "/");
+                      window.dispatchEvent(new PopStateEvent("popstate"));
+                    }
+                  }}
+                  className="auth-back-link"
+                >
+                  &larr; Back to home
+                </a>
+              </div>
               {/* Brand Header */}
               <div className="auth-brand">
                 <div className="auth-logo-icon" aria-hidden="true">
@@ -396,8 +470,8 @@ function Login({ onLoginSuccess, initialError = "", initialMode = "login", onNav
 
               {/* View Title */}
               <div className="auth-title-section">
-                <h2>Welcome to SmartLink</h2>
-                <p>Create your account to get started.</p>
+                <h2>Create your account</h2>
+                <p>Enter your email and we'll send a 6-digit code to verify it. No password needed.</p>
               </div>
 
               {/* SignUp component from Clerk */}
@@ -436,24 +510,6 @@ function Login({ onLoginSuccess, initialError = "", initialMode = "login", onNav
               </button>
             </p>
           )}
-        </div>
-
-        <div className="auth-back-link-wrapper">
-          <a
-            href="/"
-            onClick={(e) => {
-              e.preventDefault();
-              if (onNavigate) {
-                onNavigate("/");
-              } else {
-                window.history.pushState({}, "", "/");
-                window.dispatchEvent(new PopStateEvent("popstate"));
-              }
-            }}
-            className="auth-back-link"
-          >
-            &larr; Back to home
-          </a>
         </div>
       </main>
     </div>

@@ -165,62 +165,6 @@
   line-height: 1.4;
 }
 
-/* Password Field Wrapper & Show/Hide Toggle (Security Tab) */
-.settings-password-field-wrapper {
-  position: relative;
-  width: 100%;
-  display: flex;
-  align-items: center;
-}
-
-.settings-password-field-wrapper .ui-input {
-  padding-right: 44px !important;
-}
-
-.settings-password-toggle-btn {
-  position: absolute;
-  right: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  min-width: 32px;
-  min-height: 32px;
-  padding: 0;
-  margin: 0;
-  background: transparent;
-  border: none;
-  border-radius: 8px;
-  color: #8a7664;
-  cursor: pointer;
-  z-index: 2;
-  transition: color var(--transition-fast, 150ms ease), background-color var(--transition-fast, 150ms ease);
-}
-
-.settings-password-toggle-btn:hover {
-  color: #4a3728;
-  background: rgba(138, 118, 100, 0.12);
-}
-
-html[data-theme="dark"] .settings-password-toggle-btn:hover {
-  color: var(--primary-hover, #D9A066);
-  background: rgba(217, 160, 102, 0.12);
-}
-
-.settings-password-toggle-btn:focus-visible {
-  outline: 2px solid var(--primary, #7A4A2B);
-  outline-offset: 1px;
-  box-shadow: 0 0 0 2px rgba(138, 118, 100, 0.35);
-}
-
-.settings-password-toggle-btn svg {
-  display: block;
-  pointer-events: none;
-}
-
 /* Theme Mode Switcher */
 .theme-mode-grid {
   display: grid;

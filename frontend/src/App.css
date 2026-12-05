@@ -3161,7 +3161,7 @@ button {
   padding: 22px 30px;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-width: none;
@@ -3561,11 +3561,11 @@ button {
   line-height: 1.35;
 }
 
-.auth-back-link-wrapper {
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
-  text-align: center;
+.auth-panel-inner .auth-back-link-wrapper {
+  margin: 0 0 16px 0;
+  text-align: left;
+  position: relative;
+  z-index: 20;
 }
 
 .auth-back-link {
@@ -3635,9 +3635,11 @@ button {
   }
 
   .auth-panel-inner {
-    padding: 0;
-    overflow: visible;
+    padding: 0 20px 20px;
+    overflow-y: auto;
     height: auto;
+    max-height: 100vh;
+    box-sizing: border-box;
   }
 
   .auth-footer-prompt.mobile-only {
