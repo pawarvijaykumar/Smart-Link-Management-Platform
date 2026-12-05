@@ -26,3 +26,5 @@ Thumbs.db
 
 # Temporary uploaded files
 backend/public/temp/
+.vercel
+.env*
