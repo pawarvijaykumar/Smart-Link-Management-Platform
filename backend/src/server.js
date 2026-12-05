@@ -11,7 +11,7 @@ const PORT = process.env.PORT || 5000;
 const startServer = async () => {
   try {
     await connectDB();
-
+    app.set("trust proxy", 1);
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
     });

@@ -114,12 +114,10 @@ import { analyticsCache } from "./utils/analyticsCache";
 import "./App.css";
 import "./AuroraTheme.css";
 
-// CHANGE: QR Code Feature Stage 2 — 2026-11-05
+import { API_BASE } from "./apiBase";
+
 // Support environment-configured public base URL for short link redirection and QR code generation
-export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ||
-  import.meta.env.VITE_API_URL ||
-  "http://localhost:5000";
+export const API_BASE_URL = API_BASE;
 export const API_URL = `${API_BASE_URL}/api/links`;
 const USER_URL = `${API_BASE_URL}/api/v1/users`;
 // CHANGE: Notifications Step 4B — 2026-11-04

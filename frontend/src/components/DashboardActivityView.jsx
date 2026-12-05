@@ -1,3 +1,4 @@
+import { API_BASE } from "../apiBase";
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -96,11 +97,7 @@ export default function DashboardActivityView({
   token: propToken = "",
   apiBaseUrl: propApiBaseUrl = "",
 }) {
-  const apiBase =
-    propApiBaseUrl ||
-    import.meta.env.VITE_API_BASE_URL ||
-    import.meta.env.VITE_API_URL ||
-    "http://localhost:5000";
+  const apiBase = propApiBaseUrl || API_BASE;
 
   const token = propToken || "";
 

@@ -1,3 +1,4 @@
+import { API_BASE } from "../apiBase";
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import axios from "axios";
 import { motion, useReducedMotion } from "motion/react";
@@ -21,10 +22,7 @@ import {
 import Button from "./Button";
 import "./AdminFeedbackView.css";
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ||
-  import.meta.env.VITE_API_URL ||
-  "http://localhost:5000";
+const API_BASE_URL = API_BASE;
 
 const FEEDBACK_ADMIN_URL = `${API_BASE_URL}/api/admin/feedback`;
 

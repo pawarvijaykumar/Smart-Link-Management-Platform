@@ -44,17 +44,12 @@ app.use(
 
 // Trust proxy: production behind reverse proxy, dev only trusts loopback
 if (process.env.NODE_ENV === "production") {
-  const trustHops = process.env.TRUST_PROXY
-    ? isNaN(process.env.TRUST_PROXY)
-      ? process.env.TRUST_PROXY
-      : Number(process.env.TRUST_PROXY)
-    : 1;
-  app.set("trust proxy", trustHops);
+  app.set("trust proxy", 1);
 } else {
   app.set("trust proxy", "loopback");
 }
 
-const allowedOrigins = (process.env.CORS_ORIGINS || "")
+const allowedOrigins = (process.env.CORS_ORIGINS || "http://localhost:5173")
   .split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
@@ -95,6 +90,11 @@ app.use("/api/public", publicRoutes);
 app.use("/api", publicRoutes);
 app.use("/api/feedback", feedbackRouter);
 app.use("/api/admin/feedback", adminFeedbackRouter);
+
+// Health check route
+app.get("/health", (req, res) => {
+  res.json({ ok: true });
+});
 
 // Clerk webhook endpoint
 app.use("/api/clerk", clerkRouter);

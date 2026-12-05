@@ -1,15 +1,13 @@
 // CHANGE: QR Code Feature Stage 2 — 2026-11-05
 // CHANGE: QR visit tracking — 2026-11-06
 // Reusable, responsive QR code component built with qrcode.react (QRCodeCanvas)
+import { API_BASE } from "./apiBase";
 import { useState, useRef } from "react";
 import { QRCodeCanvas } from "qrcode.react";
 import SpecularButton from "./components/SpecularButton";
 
 // Default public base URL with environment override support
-export const DEFAULT_API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ||
-  import.meta.env.VITE_API_URL ||
-  "http://localhost:5000";
+export const DEFAULT_API_BASE_URL = API_BASE;
 
 export const DEFAULT_API_URL = `${DEFAULT_API_BASE_URL}/api/links`;
 

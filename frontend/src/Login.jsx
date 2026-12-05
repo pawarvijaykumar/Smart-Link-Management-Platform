@@ -1,4 +1,4 @@
-// CHANGE: Clerk SignIn component — 2026-12-05
+import { API_BASE } from "./apiBase";
 import { useState, useEffect } from "react";
 import { Link2, Activity, Globe, QrCode, Lock } from "lucide-react";
 import { SignIn, SignUp } from "@clerk/react";
@@ -7,7 +7,7 @@ import PageBackground from "./components/PageBackground";
 import DigitalWaveBackground from "./components/DigitalWaveBackground";
 import authBg from "./assets/auth-bg.png";
 
-const AUTH_URL = "http://localhost:5000/api/v1/users";
+const AUTH_URL = `${API_BASE}/api/v1/users`;
 
 function Login({ onLoginSuccess, initialError = "", initialMode = "login", onNavigate }) {
   const { effectiveTheme } = useTheme();

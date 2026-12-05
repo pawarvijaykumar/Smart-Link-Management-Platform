@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { API_BASE } from "../apiBase";
 import MarketingLayout from "./MarketingLayout";
 import { Copy, Check, Terminal, ExternalLink, ShieldAlert, Cpu } from "lucide-react";
 
@@ -157,7 +158,7 @@ export default function DocsPage({ token, onNavigate }) {
 https://your-domain.com
 
 # Local Development Base URL
-http://localhost:5000`}
+${API_BASE}`}
                 language="bash"
               />
               <p style={{ fontSize: "13px", color: "var(--mkt-muted)", marginTop: "10px", lineHeight: 1.5 }}>

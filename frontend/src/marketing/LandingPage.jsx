@@ -148,7 +148,7 @@ export default function LandingPage({ token, onNavigate }) {
       try {
         const res = await axios
           .get("/api/public/stats")
-          .catch(() => axios.get("http://localhost:5000/api/public/stats"));
+          .catch(() => axios.get(`${import.meta.env.VITE_API_URL || "http://localhost:5000"}/api/public/stats`));
         if (isMounted && res?.data) {
           setStats(res.data);
         }

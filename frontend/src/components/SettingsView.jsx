@@ -58,7 +58,7 @@ function formatSessionDate(dateStr) {
 export default function SettingsView({
   user,
   token,
-  apiBaseUrl = "http://localhost:5000",
+  apiBaseUrl = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || "http://localhost:5000",
   onUserUpdate,
   onLogout,
 }) {

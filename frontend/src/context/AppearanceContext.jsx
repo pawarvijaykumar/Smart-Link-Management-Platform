@@ -1,3 +1,4 @@
+import { API_BASE } from "../apiBase";
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import { useAuth } from "@clerk/react";
@@ -6,10 +7,6 @@ export const PUBLIC_MODE_KEY = "smartlink_public_mode";
 export const getUserAppearanceKey = (userId) => (userId ? `smartlink_appearance_${userId}` : null);
 
 // API base URL — single source of truth, matches the rest of the app (never the Vite port)
-const API_BASE =
-  import.meta.env.VITE_API_BASE_URL ||
-  import.meta.env.VITE_API_URL ||
-  "http://localhost:5000";
 
 // Cleanup legacy global storage keys
 try {
