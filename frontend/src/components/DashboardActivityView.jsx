@@ -94,7 +94,7 @@ const MONTH_NAMES = [
 // -----------------------------------------------------------------------------
 // Main Component
 // -----------------------------------------------------------------------------
-export default function DashboardActivityView({
+function DashboardActivityViewInner({
   token: propToken = "",
   apiBaseUrl: propApiBaseUrl = "",
 }) {
@@ -119,6 +119,7 @@ export default function DashboardActivityView({
   // Top links
   const [topLinks, setTopLinks] = useState([]);
   const [loadingTopLinks, setLoadingTopLinks] = useState(true);
+  const [showAllLinks, setShowAllLinks] = useState(false);
 
   // Mobile stacked layout for tables (< 640px)
   const [isMobileView, setIsMobileView] = useState(
@@ -134,9 +135,9 @@ export default function DashboardActivityView({
   // Hover states for tooltips
   const [tooltipState, setTooltipState] = useState(null);
 
-  // Custom year dropdown state
-  const [yearDropdownOpen, setYearDropdownOpen] = useState(false);
-  const yearDropdownRef = useRef(null);
+  // Year dropdown state
+  const [yearMenuOpen, setYearMenuOpen] = useState(false);
+  const yearMenuRef = useRef(null);
   const calendarScrollRef = useRef(null);
 
   const prefersReducedMotion =
@@ -375,37 +376,24 @@ export default function DashboardActivityView({
     setTooltipState((prev) => (prev ? { ...prev, visible: false } : null));
   };
 
-  // Custom year dropdown: open/close, keyboard, outside click
-  const toggleYearDropdown = () => setYearDropdownOpen((prev) => !prev);
-  const closeYearDropdown = () => setYearDropdownOpen(false);
-  const selectYear = (year) => {
-    setSelectedYear(year);
-    setYearDropdownOpen(false);
-  };
-
-  const handleYearDropdownKeyDown = (e) => {
+  // Year dropdown: open/close, outside click, Esc
+  const handleYearMenuKeyDown = (e) => {
     if (e.key === "Escape") {
-      closeYearDropdown();
+      setYearMenuOpen(false);
       e.currentTarget.blur();
-    } else if (e.key === "Enter") {
-      // Already handled by onClick on menu items
     }
   };
 
-  // Close dropdown on outside click
+  // Close year menu on outside click
   useEffect(() => {
     const handleOutsideClick = (event) => {
-      if (
-        yearDropdownOpen &&
-        yearDropdownRef.current &&
-        !yearDropdownRef.current.contains(event.target)
-      ) {
-        closeYearDropdown();
+      if (yearMenuOpen && yearMenuRef.current && !yearMenuRef.current.contains(event.target)) {
+        setYearMenuOpen(false);
       }
     };
     document.addEventListener("mousedown", handleOutsideClick);
     return () => document.removeEventListener("mousedown", handleOutsideClick);
-  }, [yearDropdownOpen]);
+  }, [yearMenuOpen]);
 
   // Auto-scroll contribution calendar to most recent weeks on mount / year change
   useEffect(() => {
@@ -423,6 +411,7 @@ export default function DashboardActivityView({
   const totalClicks = activityData ? activityData.total : 0;
   const avgClicksPerLink = totalLinks > 0 ? (activityData ? activityData.total / totalLinks : 0) : 0;
   const activeLinks = activityData ? activityData.activeDays : 0;
+  const visibleLinkCount = topLinks.length > 5 ? 5 : topLinks.length;
 
   return (
     <div className="activity-view-container" role="region" aria-label="Activity Analytics">
@@ -573,13 +562,13 @@ export default function DashboardActivityView({
                 Select Year
               </label>
               <div
-                ref={yearDropdownRef}
+                ref={yearMenuRef}
                 className="year-dropdown"
-                onClick={toggleYearDropdown}
-                onKeyDown={handleYearDropdownKeyDown}
+                onClick={() => setYearMenuOpen((prev) => !prev)}
+                onKeyDown={handleYearMenuKeyDown}
                 role="button"
                 tabIndex={0}
-                aria-expanded={yearDropdownOpen}
+                aria-expanded={yearMenuOpen}
                 aria-label="Select year"
               >
                 <span className="year-dropdown-value">{selectedYear}</span>
@@ -587,24 +576,26 @@ export default function DashboardActivityView({
                   ▾
                 </span>
               </div>
-              {yearDropdownOpen && (
+              {yearMenuOpen && (
                 <div className="year-dropdown-menu" role="listbox">
                   <button
                     type="button"
                     role="option"
                     aria-selected={selectedYear === currentYear}
-                    onClick={() => selectYear(currentYear)}
+                    onClick={() => { setSelectedYear(currentYear); setYearMenuOpen(false); }}
                   >
                     {currentYear}
                   </button>
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={selectedYear === currentYear - 1}
-                    onClick={() => selectYear(currentYear - 1)}
-                  >
-                    {currentYear - 1}
-                  </button>
+                  {currentYear > 1 && (
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={selectedYear === currentYear - 1}
+                      onClick={() => { setSelectedYear(currentYear - 1); setYearMenuOpen(false); }}
+                    >
+                      {currentYear - 1}
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -1419,3 +1410,53 @@ export default function DashboardActivityView({
     </div>
   );
 }
+
+export default ErrorBoundaryWrapper;
+
+// ---------------------------------------------------------------------------
+// Error Boundary — catches errors in the dashboard subtree and shows a fallback
+// ---------------------------------------------------------------------------
+class ErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null, errorInfo: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    console.error("Dashboard ErrorBoundary caught:", error);
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error, errorInfo) {
+    console.error("Dashboard ErrorBoundary componentDidCatch:", error, errorInfo);
+    this.setState({ errorInfo });
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="error-fallback">
+          <h3 className="error-title">Something went wrong.</h3>
+          <p className="error-message">An error occurred in the dashboard.</p>
+          <button
+            className="error-reload-btn"
+            onClick={() => window.location.reload()}
+          >
+            Reload
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function ErrorBoundaryWrapper(props) {
+  return (
+    <ErrorBoundary>
+      <DashboardActivityViewInner {...props} />
+    </ErrorBoundary>
+  );
+}
+
+// Rename the main component to DashboardActivityViewInner for wrapping
