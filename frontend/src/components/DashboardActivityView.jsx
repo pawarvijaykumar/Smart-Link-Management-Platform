@@ -17,6 +17,7 @@ import {
   ArrowUpRight,
   ChevronRight,
   RefreshCw,
+  Link,
 } from "lucide-react";
 import CountUp from "./CountUp";
 import AnimatedList from "./AnimatedList";
