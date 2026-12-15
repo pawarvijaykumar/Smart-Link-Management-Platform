@@ -1,3 +1,23 @@
+/*
+What does it actually do?
+Imagine your short link normally receives 10 clicks per day, but suddenly receives 100 clicks.
+
+Your SmartLink system:
+1. Detects the unusual traffic using anomaly detection logic.
+2. Creates a SPIKE alert.
+3. Stores the alert using Anomaly model.
+4. Saves details such as click count, baseline, severity, and date.
+5. Displays the alert in your Smart Traffic Intelligence dashboard.
+6. Allows you to acknowledge or resolve the alert.
+
+SPIKE
+ Sudden increase in clicks.
+
+DROP
+ Sudden decrease in clicks.
+*/
+
+
 import mongoose from "mongoose";
 
 const anomalySchema = new mongoose.Schema(
